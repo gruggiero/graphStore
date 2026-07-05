@@ -1,0 +1,92 @@
+import Dependencies.*
+
+ThisBuild / scalaVersion := "3.8.4"
+ThisBuild / organization := "io.gruggiero"
+ThisBuild / version      := "0.1.0-SNAPSHOT"
+
+ThisBuild / scalacOptions ++= Seq(
+  "-encoding", "UTF-8", "-feature", "-deprecation", "-unchecked",
+  "-Werror", "-Xkind-projector:underscores"
+)
+
+ThisBuild / scalafmtOnCompile := false
+ThisBuild / scalafixOnCompile  := false
+
+// ---------------------------------------------------------------------------
+// ADK4S source dependency via ProjectRef.
+//
+// The ADK4S checkout must exist at the path below. Adjust `adk4sBase` if your
+// layout differs. sbt will load ADK4S's own `project/` (plugins) as part of
+// resolving these refs, so the sbt version above is pinned to match ADK4S.
+// See docs/graphstore-project.md §3.2.
+// ---------------------------------------------------------------------------
+val adk4sBase = file("/home/gruggiero/git/rs/adk4s")
+
+val adk4sCore         = ProjectRef(adk4sBase, "adk4s-core")
+val adk4sStructuredLlm = ProjectRef(adk4sBase, "structured-llm")
+val adk4sMemoryApi    = ProjectRef(adk4sBase, "adk4s-memory-api")
+val adk4sMemoryTestkit = ProjectRef(adk4sBase, "adk4s-memory-testkit")
+
+lazy val root = (project in file("."))
+  .settings(name := "graphstore")
+  .aggregate(domain, neo4j, embedder, search, temporal, episode, api,
+             config, telemetry, core)
+
+lazy val domain = project.in(file("modules/domain"))
+  .settings(name := "graphstore-domain",
+    libraryDependencies ++= Seq(Cats.core, Cats.effectKernel, Circe.core,
+      Refined.core, Refined.cats))
+
+lazy val neo4j = project.in(file("modules/neo4j")).dependsOn(domain)
+  .settings(name := "graphstore-neo4j",
+    libraryDependencies ++= Seq(Cats.effect, Neotypes.core, Neotypes.catsEffect,
+      Neotypes.generic, Neo4j.javaDriver,
+      Testcontainers.neo4j % Test))
+
+lazy val embedder = project.in(file("modules/embedder"))
+  .dependsOn(domain, adk4sCore)
+  .settings(name := "graphstore-embedder",
+    libraryDependencies ++= Seq(Cats.effect, Http4s.emberClient))
+
+lazy val search = project.in(file("modules/search"))
+  .dependsOn(domain, neo4j, embedder)
+  .settings(name := "graphstore-search",
+    libraryDependencies ++= Seq(Cats.effect, Fs2.core,
+      Lucene.core, Lucene.queryParser, Lucene.analysis))
+
+lazy val temporal = project.in(file("modules/temporal"))
+  .dependsOn(domain, neo4j)
+  .settings(name := "graphstore-temporal",
+    libraryDependencies ++= Seq(Cats.effect, Fs2.core))
+
+lazy val episode = project.in(file("modules/episode"))
+  .dependsOn(domain, embedder, temporal, neo4j, search,
+             adk4sCore, adk4sStructuredLlm, adk4sMemoryApi,
+             adk4sMemoryTestkit % "test->compile")
+  .enablePlugins(Smithy4sCodegenPlugin)
+  .settings(name := "graphstore-episode",
+    Compile / smithy4sInputDirs :=
+      Seq((ThisBuild / baseDirectory).value / "modules" / "episode" / "src" / "main" / "smithy"),
+    libraryDependencies ++= Seq(Cats.effect, Fs2.core,
+      Smithy4sLib.core))
+
+lazy val api = project.in(file("modules/api"))
+  .dependsOn(episode, search, config, telemetry)
+  .enablePlugins(Smithy4sCodegenPlugin)
+  .settings(name := "graphstore-api",
+    Compile / smithy4sInputDirs :=
+      Seq((ThisBuild / baseDirectory).value / "smithy" / "src" / "main" / "smithy"),
+    libraryDependencies ++= Seq(Http4s.emberServer, Http4s.dsl,
+      Smithy4sLib.http4s, Smithy4sLib.core, Smithy4sLib.json))
+
+lazy val config = project.in(file("modules/config")).dependsOn(domain, neo4j)
+  .settings(name := "graphstore-config",
+    libraryDependencies ++= Seq(Ciris.core, Ciris.refined))
+
+lazy val telemetry = project.in(file("modules/telemetry")).dependsOn(domain)
+  .settings(name := "graphstore-telemetry",
+    libraryDependencies ++= Seq(Log4cats.slf4j, Otel4s.core, Otel4s.oteljava))
+
+lazy val core = project.in(file("modules/core")).dependsOn(domain)
+  .settings(name := "graphstore-core",
+    libraryDependencies ++= Seq(Cats.effect, Fs2.core))
