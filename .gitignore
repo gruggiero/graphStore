@@ -7,6 +7,9 @@ project/project/
 .bloop/
 *.class
 
+# scala-cli (used by openspec concept-scanner)
+.scala-build/
+
 # IDE
 .idea/
 .vscode/

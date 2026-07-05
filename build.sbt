@@ -1,4 +1,5 @@
 import Dependencies.*
+import wartremover.WartRemover
 
 ThisBuild / scalaVersion := "3.8.4"
 ThisBuild / organization := "io.gruggiero"
@@ -9,8 +10,33 @@ ThisBuild / scalacOptions ++= Seq(
   "-Werror", "-Xkind-projector:underscores"
 )
 
+// --- scalafix ---
+ThisBuild / scalafixDependencies += scalafixRules
 ThisBuild / scalafmtOnCompile := false
 ThisBuild / scalafixOnCompile  := false
+
+// --- semanticdb (required for scalafix semantic rules) ---
+ThisBuild / semanticdbEnabled := true
+ThisBuild / semanticdbVersion := scalafixSemanticdb.revision
+
+// --- WartRemover (Ring 1) ---
+// Warts.unsafe minus TripleQuestionMark (??? allowed for stubs).
+// The following warts are permanently excluded:
+//   - Any: triggered by s"..." string interpolation (known Scala 3 WartRemover
+//     false positive — StringContext.s takes Any*); not fixable without abandoning
+//     string interpolation entirely
+//   - DefaultArguments: default args are a valid Scala API design feature used in
+//     config case classes and domain model defaults; removing them would require
+//     many call-site changes for no behavioral benefit
+ThisBuild / wartremoverErrors ++= Warts.unsafe.filterNot(w =>
+  w == Wart.TripleQuestionMark ||
+  w == Wart.Any ||
+  w == Wart.DefaultArguments
+)
+ThisBuild / testFrameworks += new TestFramework("munit.Framework")
+
+// Shared test dependencies applied to every module.
+lazy val testDeps: Seq[ModuleID] = Seq(Munit.core, Munit.cats, Hedgehog.munit)
 
 // ---------------------------------------------------------------------------
 // ADK4S source dependency via ProjectRef.
@@ -22,9 +48,9 @@ ThisBuild / scalafixOnCompile  := false
 // ---------------------------------------------------------------------------
 val adk4sBase = file("/home/gruggiero/git/rs/adk4s")
 
-val adk4sCore         = ProjectRef(adk4sBase, "adk4s-core")
+val adk4sCore          = ProjectRef(adk4sBase, "adk4s-core")
 val adk4sStructuredLlm = ProjectRef(adk4sBase, "structured-llm")
-val adk4sMemoryApi    = ProjectRef(adk4sBase, "adk4s-memory-api")
+val adk4sMemoryApi     = ProjectRef(adk4sBase, "adk4s-memory-api")
 val adk4sMemoryTestkit = ProjectRef(adk4sBase, "adk4s-memory-testkit")
 
 lazy val root = (project in file("."))
@@ -35,29 +61,29 @@ lazy val root = (project in file("."))
 lazy val domain = project.in(file("modules/domain"))
   .settings(name := "graphstore-domain",
     libraryDependencies ++= Seq(Cats.core, Cats.effectKernel, Circe.core,
-      Refined.core, Refined.cats))
+      Refined.core, Refined.cats) ++ testDeps)
 
 lazy val neo4j = project.in(file("modules/neo4j")).dependsOn(domain)
   .settings(name := "graphstore-neo4j",
     libraryDependencies ++= Seq(Cats.effect, Neotypes.core, Neotypes.catsEffect,
       Neotypes.generic, Neo4j.javaDriver,
-      Testcontainers.neo4j % Test))
+      Testcontainers.neo4j % Test) ++ testDeps)
 
 lazy val embedder = project.in(file("modules/embedder"))
   .dependsOn(domain, adk4sCore)
   .settings(name := "graphstore-embedder",
-    libraryDependencies ++= Seq(Cats.effect, Http4s.emberClient))
+    libraryDependencies ++= Seq(Cats.effect, Http4s.emberClient) ++ testDeps)
 
 lazy val search = project.in(file("modules/search"))
   .dependsOn(domain, neo4j, embedder)
   .settings(name := "graphstore-search",
     libraryDependencies ++= Seq(Cats.effect, Fs2.core,
-      Lucene.core, Lucene.queryParser, Lucene.analysis))
+      Lucene.core, Lucene.queryParser, Lucene.analysis) ++ testDeps)
 
 lazy val temporal = project.in(file("modules/temporal"))
   .dependsOn(domain, neo4j)
   .settings(name := "graphstore-temporal",
-    libraryDependencies ++= Seq(Cats.effect, Fs2.core))
+    libraryDependencies ++= Seq(Cats.effect, Fs2.core) ++ testDeps)
 
 lazy val episode = project.in(file("modules/episode"))
   .dependsOn(domain, embedder, temporal, neo4j, search,
@@ -68,7 +94,7 @@ lazy val episode = project.in(file("modules/episode"))
     Compile / smithy4sInputDirs :=
       Seq((ThisBuild / baseDirectory).value / "modules" / "episode" / "src" / "main" / "smithy"),
     libraryDependencies ++= Seq(Cats.effect, Fs2.core,
-      Smithy4sLib.core))
+      Smithy4sLib.core) ++ testDeps)
 
 lazy val api = project.in(file("modules/api"))
   .dependsOn(episode, search, config, telemetry)
@@ -77,16 +103,16 @@ lazy val api = project.in(file("modules/api"))
     Compile / smithy4sInputDirs :=
       Seq((ThisBuild / baseDirectory).value / "smithy" / "src" / "main" / "smithy"),
     libraryDependencies ++= Seq(Http4s.emberServer, Http4s.dsl,
-      Smithy4sLib.http4s, Smithy4sLib.core, Smithy4sLib.json))
+      Smithy4sLib.http4s, Smithy4sLib.core, Smithy4sLib.json) ++ testDeps)
 
 lazy val config = project.in(file("modules/config")).dependsOn(domain, neo4j)
   .settings(name := "graphstore-config",
-    libraryDependencies ++= Seq(Ciris.core, Ciris.refined))
+    libraryDependencies ++= Seq(Ciris.core, Ciris.refined) ++ testDeps)
 
 lazy val telemetry = project.in(file("modules/telemetry")).dependsOn(domain)
   .settings(name := "graphstore-telemetry",
-    libraryDependencies ++= Seq(Log4cats.slf4j, Otel4s.core, Otel4s.oteljava))
+    libraryDependencies ++= Seq(Log4cats.slf4j, Otel4s.core, Otel4s.oteljava) ++ testDeps)
 
 lazy val core = project.in(file("modules/core")).dependsOn(domain)
   .settings(name := "graphstore-core",
-    libraryDependencies ++= Seq(Cats.effect, Fs2.core))
+    libraryDependencies ++= Seq(Cats.effect, Fs2.core) ++ testDeps)

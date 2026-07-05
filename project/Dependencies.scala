@@ -75,4 +75,18 @@ object Dependencies {
   object Testcontainers {
     val neo4j = "com.dimafeng" %% "testcontainers-scala-neo4j" % "0.41.0"
   }
+
+  // --- Test framework: munit + munit-cats-effect + Hedgehog ---
+  object Munit {
+    val core  = "org.scalameta" %% "munit"             % "1.3.3" % Test
+    val cats  = "org.typelevel" %% "munit-cats-effect" % "2.2.0" % Test
+  }
+
+  object Hedgehog {
+    val munit = "qa.hedgehog" %% "hedgehog-munit" % "0.13.1" % Test
+  }
+
+  // --- scalafix custom rules ---
+  val scalafixRules: ModuleID =
+    "ch.epfl.scala" %% "scalafix-rules" % "0.14.7"
 }
