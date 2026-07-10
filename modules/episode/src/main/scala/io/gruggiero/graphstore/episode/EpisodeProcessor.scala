@@ -1,14 +1,16 @@
 package io.gruggiero.graphstore.episode
 
 import cats.effect.kernel.Async
-import cats.effect.syntax.all.*
-import cats.syntax.all.*
-import io.gruggiero.graphstore.domain.algebra.{Embedder, GraphStore}
-import io.gruggiero.graphstore.domain.model.*
+import cats.effect.syntax.all._
+import cats.syntax.all._
+import io.gruggiero.graphstore.domain.algebra.Embedder
+import io.gruggiero.graphstore.domain.algebra.GraphStore
+import io.gruggiero.graphstore.domain.model._
 import io.gruggiero.graphstore.episode.extraction.Extractor
 import io.gruggiero.graphstore.temporal.TemporalInvalidation
 
 import java.time.Instant
+import scala.annotation.nowarn
 
 final case class EpisodeProcessorConfig(
     parallelism: Int = 8,
@@ -55,6 +57,7 @@ final class EpisodeProcessor[F[_]: Async](
   /** Resolve an entity to an existing similar node, or create a new one. Returns the node so the
     * caller can build a `name -> NodeId` map.
     */
+  @nowarn
   private def resolve(e: Entity, at: Instant): F[Node] =
     store
       .findSimilarNodes(e.name, e.entityType, cfg.entityResolutionThreshold)

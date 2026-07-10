@@ -2,7 +2,7 @@ package io.gruggiero.graphstore.embedder
 
 import cats.effect.kernel.Ref
 import cats.effect.kernel.Sync
-import cats.syntax.all.*
+import cats.syntax.all._
 import io.gruggiero.graphstore.domain.model.EmbeddingVector
 
 /** Avoids re-embedding identical strings across ingestion and query. Start with a `Ref[F,

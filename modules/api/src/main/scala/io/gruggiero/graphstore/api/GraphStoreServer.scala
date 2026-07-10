@@ -1,7 +1,10 @@
 package io.gruggiero.graphstore.api
 
 import cats.effect.kernel.Async
-import com.comcast.ip4s.{Host, Port, host, port}
+import com.comcast.ip4s.Host
+import com.comcast.ip4s.Port
+import com.comcast.ip4s.host
+import com.comcast.ip4s.port
 import org.http4s.HttpRoutes
 import org.http4s.ember.server.EmberServerBuilder
 import org.http4s.server.Router

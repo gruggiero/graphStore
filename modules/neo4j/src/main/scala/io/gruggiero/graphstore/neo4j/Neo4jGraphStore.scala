@@ -1,8 +1,8 @@
 package io.gruggiero.graphstore.neo4j
 
-import cats.effect.kernel.{Async, Resource}
+import cats.effect.kernel.Async
+import cats.effect.kernel.Resource
 import io.gruggiero.graphstore.domain.algebra.GraphStore
-import io.gruggiero.graphstore.domain.model.*
 
 /** Neo4j-backed `GraphStore[F]` constructed as a `Resource`.
   *
@@ -14,7 +14,8 @@ import io.gruggiero.graphstore.domain.model.*
   *
   * import neotypes.GraphDatabase import neotypes.cats.effect.implicits.* import
   * org.neo4j.driver.AuthTokens Resource .make(GraphDatabase.asyncDriver[F](cfg.uri,
-  * AuthTokens.basic(cfg.username, cfg.password)))(_.close) .map(new Neo4jGraphStoreImpl[F](_))
+  * AuthTokens.basic(cfg.username, cfg.password.value)))(_.close) .map(new
+  * Neo4jGraphStoreImpl[F](_))
   *
   * The neotypes `Async[F]` instance comes from `neotypes-cats-effect`; verify the implicit
   * conversion resolves under Scala 3 (may need `import scala.language.implicitConversions` or an

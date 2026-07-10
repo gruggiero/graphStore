@@ -188,11 +188,8 @@ rules:
   concept-inventory:
     - Scan the ACTUAL project source tree, do not invent entries
     - Include exact package paths (used for import statements in implementation)
-    - Scan all 10 modules: domain, neo4j, embedder, search, temporal, episode,
-      api, config, telemetry, core
-    - Also scan ADK4S types that are part of the public API surface (imported
-      via ProjectRef: AgentMemory, Episode, MemoryHit, ChatModel, Embedder,
-      StructuredLLM, etc.)
+    - Scan all 10 modules (domain, neo4j, embedder, search, temporal, episode, api, config, telemetry, core)
+    - Also scan ADK4S types that are part of the public API surface (imported via ProjectRef: AgentMemory, Episode, MemoryHit, ChatModel, Embedder, StructuredLLM, etc.)
     - Run the consistency check (packages importable, types match source) and record the result
     - For empty/new projects, create the tables with headers but no data rows
 

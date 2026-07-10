@@ -1,10 +1,15 @@
 package io.gruggiero.graphstore.episode.extraction
 
 import cats.effect.kernel.Async
-import cats.syntax.all.*
-import io.gruggiero.graphstore.domain.model.{Entity, EntityDefinition, Relationship}
-import io.gruggiero.graphstore.episode.{ExtractedEntities, ExtractedRelationships}
-import org.adk4s.structured.core.{Prompt, StructuredLLM}
+import cats.syntax.all._
+import io.gruggiero.graphstore.domain.model.Entity
+import io.gruggiero.graphstore.domain.model.EntityDefinition
+import io.gruggiero.graphstore.domain.model.Relationship
+import io.gruggiero.graphstore.episode.ExtractedEntities
+import io.gruggiero.graphstore.episode.ExtractedRelationships
+import org.adk4s.structured.core.Prompt
+import org.adk4s.structured.core.StructuredLLM
+
 import Schemas.given
 
 final class Extractor[F[_]: Async](structured: StructuredLLM[F]):

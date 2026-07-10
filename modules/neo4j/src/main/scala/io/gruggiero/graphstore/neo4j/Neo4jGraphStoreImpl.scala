@@ -1,11 +1,13 @@
 package io.gruggiero.graphstore.neo4j
 
 import cats.effect.kernel.Async
-import io.gruggiero.graphstore.domain.algebra.{Direction, GraphStore}
-import io.gruggiero.graphstore.domain.model.*
+import io.gruggiero.graphstore.domain.algebra.Direction
+import io.gruggiero.graphstore.domain.algebra.GraphStore
+import io.gruggiero.graphstore.domain.model._
 import neotypes.AsyncDriver
 
 import java.time.Instant
+import scala.annotation.nowarn
 
 /** Neo4j implementation of `GraphStore[F]`.
   *
@@ -13,6 +15,7 @@ import java.time.Instant
   * consistently as: `r.valid_from <= $t AND (r.valid_to IS NULL OR r.valid_to > $t) AND
   * r.expired_at IS NULL` See `docs/graphstore-project.md` §5.1.
   */
+@nowarn
 final class Neo4jGraphStoreImpl[F[_]: Async](driver: AsyncDriver[F]) extends GraphStore[F]:
   def createNode(n: Node): F[Unit] = ???
   def getNode(id: NodeId): F[Option[Node]] = ???

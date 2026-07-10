@@ -1,6 +1,7 @@
 package io.gruggiero.graphstore.search
 
-import io.gruggiero.graphstore.domain.model.{EdgeId, Node, TemporalEdge}
+import io.gruggiero.graphstore.domain.model.Node
+import io.gruggiero.graphstore.domain.model.TemporalEdge
 
 /** A single fused/reranked result from `HybridSearch`. */
 final case class SearchResult(

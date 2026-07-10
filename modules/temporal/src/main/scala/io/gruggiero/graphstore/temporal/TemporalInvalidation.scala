@@ -1,9 +1,9 @@
 package io.gruggiero.graphstore.temporal
 
 import cats.effect.kernel.Async
-import cats.syntax.all.*
+import cats.syntax.all._
 import io.gruggiero.graphstore.domain.algebra.GraphStore
-import io.gruggiero.graphstore.domain.model.*
+import io.gruggiero.graphstore.domain.model._
 
 import java.time.Instant
 

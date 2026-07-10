@@ -7,7 +7,7 @@ ThisBuild / version      := "0.1.0-SNAPSHOT"
 
 ThisBuild / scalacOptions ++= Seq(
   "-encoding", "UTF-8", "-feature", "-deprecation", "-unchecked",
-  "-Werror", "-Xkind-projector:underscores"
+  "-Wunused:all", "-Werror", "-Xkind-projector:underscores"
 )
 
 // --- scalafix ---
@@ -65,7 +65,7 @@ lazy val domain = project.in(file("modules/domain"))
 
 lazy val neo4j = project.in(file("modules/neo4j")).dependsOn(domain)
   .settings(name := "graphstore-neo4j",
-    libraryDependencies ++= Seq(Cats.effect, Neotypes.core, Neotypes.catsEffect,
+    libraryDependencies ++= Seq(Cats.effect, Ciris.core, Neotypes.core, Neotypes.catsEffect,
       Neotypes.generic, Neo4j.javaDriver,
       Testcontainers.neo4j % Test) ++ testDeps)
 

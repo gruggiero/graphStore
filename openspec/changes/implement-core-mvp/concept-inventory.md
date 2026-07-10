@@ -1,0 +1,167 @@
+# Concept Inventory
+
+<!-- This is a LIVING DOCUMENT for the implement-core-mvp change. It is populated
+     by scanning the existing GraphStore codebase and updated after each spec's
+     implementation during the apply phase. No new domain concept may be created
+     without checking this inventory first.
+
+     SCAN NOTES:
+     - The bundled `openspec/schemas/verified-scala3/scanner/concept-scanner.scala`
+       only searches `src/main/scala` and `src/test/scala` at the project root;
+       GraphStore uses a multi-module layout under `modules/`, so this scan was
+       performed manually.
+     - All package paths, field signatures, and variants were verified against
+       the actual source files. -->
+
+## Consistency Check Result
+
+All recorded package paths match real `package` clauses in the source files.
+All recorded type signatures and enum variants match the source.
+No `Gen[_]` or `Arbitrary[_]` declarations exist yet; the test generators table
+is empty. This inventory will be updated as test generators are added during
+the apply phase.
+
+## Opaque Types
+
+| Type | Underlying | Constraint | Package | Introduced By |
+|------|-----------|------------|---------|---------------|
+| `NodeId` | `String` | (none) | `io.gruggiero.graphstore.domain.model` | initial scaffold |
+| `EdgeId` | `String` | (none) | `io.gruggiero.graphstore.domain.model` | initial scaffold |
+| `EpisodeId` | `String` | (none) | `io.gruggiero.graphstore.domain.model` | initial scaffold |
+| `GroupId` | `String` | (none) | `io.gruggiero.graphstore.domain.model` | initial scaffold |
+| `EmbeddingVector` | `Vector[Float]` | `dim == o.dim` required by `cosine` | `io.gruggiero.graphstore.domain.model` | initial scaffold |
+
+## Sealed Traits and Enums
+
+| Type | Kind | Variants | Package | Introduced By |
+|------|------|----------|---------|---------------|
+| `Property` | enum | `Str(value: String)`, `Num(value: Double)`, `Bool(value: Boolean)`, `Ts(value: Instant)` | `io.gruggiero.graphstore.domain.model` | initial scaffold |
+| `SourceType` | enum | `Conversation`, `Document`, `StructuredData`, `ExternalAPI` | `io.gruggiero.graphstore.domain.model` | initial scaffold |
+| `Direction` | enum | `Incoming`, `Outgoing`, `Both` | `io.gruggiero.graphstore.domain.algebra` | initial scaffold |
+| `EntityResolutionStrategy` | enum | `Lexical`, `Vector` | `io.gruggiero.graphstore.config` | initial scaffold |
+
+## Case Classes (Domain Value Objects)
+
+| Type | Fields | Package | Introduced By |
+|------|--------|---------|---------------|
+| `Node` | `id: NodeId`, `labels: Set[String]`, `properties: Map[String, Property]`, `createdAt: Instant`, `updatedAt: Instant`, `embedding: Option[EmbeddingVector]` | `io.gruggiero.graphstore.domain.model` | initial scaffold |
+| `TemporalEdge` | `id: EdgeId`, `sourceId: NodeId`, `targetId: NodeId`, `relationshipType: String`, `validFrom: Instant`, `validTo: Option[Instant]`, `createdAt: Instant`, `expiredAt: Option[Instant]`, `properties: Map[String, String]`, `episodeId: Option[EpisodeId]`, `confidence: Option[Double]`, `embedding: Option[EmbeddingVector]` | `io.gruggiero.graphstore.domain.model` | initial scaffold |
+| `Episode` | `id: EpisodeId`, `content: String`, `groupId: Option[GroupId]`, `sourceType: SourceType`, `timestamp: Instant`, `metadata: Map[String, String]` | `io.gruggiero.graphstore.domain.model` | initial scaffold |
+| `EpisodeResult` | `episodeId: EpisodeId`, `entitiesExtracted: Int`, `relationshipsCreated: Int`, `edgesInvalidated: Int`, `processingTimeMs: Long`, `errors: List[String]` | `io.gruggiero.graphstore.domain.model` | initial scaffold |
+| `Entity` | `name: String`, `entityType: String`, `properties: Map[String, String]`, `confidence: Option[Double]` | `io.gruggiero.graphstore.domain.model` | initial scaffold |
+| `Relationship` | `subject: String`, `predicate: String`, `object: String` (backtick field), `confidence: Option[Double]` | `io.gruggiero.graphstore.domain.model` | initial scaffold |
+| `SearchResult` | `node: Node`, `score: Double`, `explanation: Option[String]`, `edges: List[TemporalEdge]` | `io.gruggiero.graphstore.search` | initial scaffold |
+| `Neo4jConfig` | `uri: String`, `username: String`, `password: String`, `database: String` | `io.gruggiero.graphstore.neo4j` | initial scaffold |
+| `GraphStoreConfig` | `neo4j: Neo4jConfig`, `server: ServerConfig`, `embedder: EmbedderConfig`, `entityResolutionStrategy: EntityResolutionStrategy` | `io.gruggiero.graphstore.config` | initial scaffold |
+| `ServerConfig` | `host: String`, `port: Int` | `io.gruggiero.graphstore.config` | initial scaffold |
+| `EmbedderConfig` | `model: String`, `dimension: Int`, `apiKey: String` | `io.gruggiero.graphstore.config` | initial scaffold |
+| `EpisodeProcessorConfig` | `parallelism: Int`, `entityResolutionThreshold: Double`, `entityTypes: List[EntityDefinition]` | `io.gruggiero.graphstore.episode` | initial scaffold |
+| `InMemoryGraphStore.State` | `nodes: Map[NodeId, Node]`, `edges: Map[EdgeId, TemporalEdge]` | `io.gruggiero.graphstore.neo4j.testkit` | initial scaffold |
+
+## Service Traits
+
+| Trait | Type Param | Methods | Package | Introduced By |
+|-------|-----------|---------|---------|---------------|
+| `GraphStore[F]` | `F` | `createNode`, `getNode`, `createNodes`, `createEdge`, `createEdges`, `invalidateEdge`, `findEdges`, `nodeAt`, `edgesAt`, `findSimilarNodes`, `neighbors`, `shortestPath` | `io.gruggiero.graphstore.domain.algebra` | initial scaffold |
+| `Embedder[F]` | `F` | `embed`, `embedBatch`, `dimension` | `io.gruggiero.graphstore.domain.algebra` | initial scaffold |
+| `AgentMemory[F]` | `F` | `remember`, `recall` | `org.adk4s.memory` (ADK4S) | ADK4S ProjectRef |
+
+## Domain Trait and Definitions
+
+| Type | Kind | Details | Package | Introduced By |
+|------|------|---------|---------|---------------|
+| `EntityDefinition` | trait | `entityType: String`, `description: String`, `requiredProperties: Set[String]` | `io.gruggiero.graphstore.domain.model` | initial scaffold |
+| `EntityDefinition.Person` | case object | `entityType = "Person"` | `io.gruggiero.graphstore.domain.model` | initial scaffold |
+| `EntityDefinition.Organization` | case object | `entityType = "Organization"` | `io.gruggiero.graphstore.domain.model` | initial scaffold |
+
+## Smithy Models
+
+### API IDL (`smithy/src/main/smithy/`)
+
+| Model | Kind | Operations/Fields | Location | Introduced By |
+|-------|------|-------------------|----------|---------------|
+| `GraphStoreService` | service | `ProcessEpisode`, `SearchMemory`, `QueryAtTime` | `graphstore.smithy` | initial scaffold |
+| `ProcessEpisode` | operation | `content: String`, `sourceType: SourceType`, `timestamp: Timestamp`, `groupId: String`, `metadata: StringMap` → `episodeId`, `entitiesExtracted`, `relationshipsCreated`, `edgesInvalidated`, `processingTimeMs` | `graphstore.smithy` | initial scaffold |
+| `SearchMemory` | operation | `query: String`, `k: Integer`, `validAt: Timestamp` → `hits: HitList` | `graphstore.smithy` | initial scaffold |
+| `QueryAtTime` | operation | `nodeId: String` (httpLabel), `at: Timestamp` (httpQuery) → `node: String`, `edges: EdgeSummaryList` | `graphstore.smithy` | initial scaffold |
+| `SourceType` | enum | `CONVERSATION`, `DOCUMENT`, `STRUCTURED_DATA`, `EXTERNAL_API`, `TOOL_RESULT` | `episode.smithy` | initial scaffold |
+| `StringMap` | map | `key: String`, `value: String` | `search.smithy` | initial scaffold |
+| `MemoryHit` | structure | `text: String`, `score: Double`, `provenance: String`, `payload: StringMap` | `search.smithy` | initial scaffold |
+| `HitList` | list | `member: MemoryHit` | `search.smithy` | initial scaffold |
+| `EdgeSummary` | structure | `relationshipType: String`, `targetId: String`, `validFrom: Timestamp`, `validTo: Timestamp` | `search.smithy` | initial scaffold |
+| `EdgeSummaryList` | list | `member: EdgeSummary` | `search.smithy` | initial scaffold |
+| `ValidationError` | error | `message: String` (400) | `graphstore.smithy` | initial scaffold |
+| `ProcessingError` | error | `message: String` (500) | `graphstore.smithy` | initial scaffold |
+| `NotFound` | error | `message: String` (404) | `graphstore.smithy` | initial scaffold |
+
+### Extraction DTOs (`modules/episode/src/main/smithy/`)
+
+| Model | Kind | Fields | Location | Introduced By |
+|-------|------|--------|----------|---------------|
+| `ExtractedEntities` | structure | `entities: EntityList` | `extraction.smithy` | initial scaffold |
+| `ExtractedEntity` | structure | `name: String`, `entityType: String`, `properties: StringMap`, `confidence: Double` | `extraction.smithy` | initial scaffold |
+| `ExtractedRelationships` | structure | `relationships: RelationshipList` | `extraction.smithy` | initial scaffold |
+| `ExtractedRelationship` | structure | `subject: String`, `predicate: String`, `object: String`, `confidence: Double` | `extraction.smithy` | initial scaffold |
+| `EntityList` | list | `member: ExtractedEntity` | `extraction.smithy` | initial scaffold |
+| `RelationshipList` | list | `member: ExtractedRelationship` | `extraction.smithy` | initial scaffold |
+
+## Effectful Classes and Resources
+
+| Resource / Class | Type | Purpose | Package | Introduced By |
+|------------------|------|---------|---------|---------------|
+| `InMemoryGraphStore` | `GraphStore[F]` impl | `Ref`-backed test double | `io.gruggiero.graphstore.neo4j.testkit` | initial scaffold |
+| `Neo4jGraphStoreImpl` | `GraphStore[F]` impl | neotypes-backed; all methods stubbed | `io.gruggiero.graphstore.neo4j` | initial scaffold |
+| `Neo4jGraphStore` | object | `resource` builder; currently stubbed | `io.gruggiero.graphstore.neo4j` | initial scaffold |
+| `OpenAIEmbedder` | `Embedder[F]` impl | http4s embedding client; currently stubbed | `io.gruggiero.graphstore.embedder` | initial scaffold |
+| `EmbeddingCache` | cache | `Ref`-backed embedding memoization | `io.gruggiero.graphstore.embedder` | initial scaffold |
+| `HybridSearch` | search | Lucene + semantic fusion; currently stubbed | `io.gruggiero.graphstore.search` | initial scaffold |
+| `TemporalInvalidation` | invalidation | Closes exclusive-relationship validity on conflicts | `io.gruggiero.graphstore.temporal` | initial scaffold |
+| `EpisodeProcessor` | pipeline | extraction → embed → invalidation → persist | `io.gruggiero.graphstore.episode` | initial scaffold |
+| `GraphStoreMemory` | `AgentMemory[F]` impl | Bridges `EpisodeProcessor`/`HybridSearch` to ADK4S | `io.gruggiero.graphstore.memory` | initial scaffold |
+| `Extractor` | extraction | `StructuredLLM` wrapper for entity/relationship extraction | `io.gruggiero.graphstore.episode.extraction` | initial scaffold |
+| `GraphStoreServer` | server | EmberServerBuilder wiring; currently partial | `io.gruggiero.graphstore.api` | initial scaffold |
+| `GraphStoreServiceImpl` | service impl | Smithy service impl; currently stubbed | `io.gruggiero.graphstore.api` | initial scaffold |
+| `GraphStoreConfig` | object | `load` method; currently stubbed | `io.gruggiero.graphstore.config` | initial scaffold |
+| `Telemetry` | resource | otel4s/log4cats wiring; currently stubbed | `io.gruggiero.graphstore.telemetry` | initial scaffold |
+| `syntax` | helpers | `timed` extension, `now` helper | `io.gruggiero.graphstore.core` | initial scaffold |
+
+## ADK4S Imported Types (via ProjectRef)
+
+| Type | Kind | Purpose | Package | Source |
+|------|------|---------|---------|--------|
+| `AgentMemory` | trait | Memory contract implemented by `GraphStoreMemory` | `org.adk4s.memory` | adk4s-memory-api |
+| `Episode` | case class | ADK4S episode input | `org.adk4s.memory` | adk4s-memory-api |
+| `EpisodeOutcome` | case class | ADK4S episode result | `org.adk4s.memory` | adk4s-memory-api |
+| `MemoryHit` | case class | ADK4S recall result | `org.adk4s.memory` | adk4s-memory-api |
+| `TemporalScope` | case class | `asOf: Instant` query scope | `org.adk4s.memory` | adk4s-memory-api |
+| `SourceType` | enum | `Conversation`, `Document`, `StructuredData`, `ToolResult`, `ExternalApi` | `org.adk4s.memory` | adk4s-memory-api |
+| `AgentMemoryLaws` | test suite | Laws to verify `AgentMemory` implementations | `org.adk4s.memory.testkit` | adk4s-memory-testkit |
+| `StructuredLLM` | trait | Type-safe LLM completion | `org.adk4s.structured.core` | structured-llm |
+| `Prompt` | case class | LLM prompt | `org.adk4s.structured.core` | structured-llm |
+| `Schema` | typeclass | Smithy schema injection | `org.adk4s.structured.core` | structured-llm |
+
+## Generators / Property Helpers
+
+| Generator | Generates | Location | Introduced By |
+|-----------|----------|----------|---------------|
+| *(none yet)* | | | |
+
+## New Concepts Expected from implement-core-mvp
+
+The following concepts will be introduced by this change; they should be added
+to this inventory during the apply phase:
+
+| Concept | Kind | Expected Package | Spec |
+|---------|------|------------------|------|
+| `Neo4jRuntimeError` | sealed trait | `io.gruggiero.graphstore.neo4j` | `neo4j-store` |
+| `EmbeddingError` | sealed trait | `io.gruggiero.graphstore.embedder` | `openai-embedder` |
+| `SearchFusionError` | sealed trait | `io.gruggiero.graphstore.search` | `hybrid-search` |
+| `ConfigError` | sealed trait | `io.gruggiero.graphstore.config` | `config-loading` |
+| Test generators for `Node`, `TemporalEdge`, `Episode`, `Relationship` | `Gen[_]` | `modules/*/src/test/scala/...` | all specs |
+
+## Concepts to Reuse by This Change
+
+- `GraphStore[F]` and `Embedder[F]` are the primary seams to implement.
+- `Node`, `TemporalEdge`, `Episode`, `EpisodeResult`, `Entity`, `Relationship`, and `SourceType` are the domain vocabulary reused by all specs.
+- `InMemoryGraphStore` is the oracle for `Neo4jGraphStoreImpl` tests.
+- `EpisodeProcessor` and `GraphStoreMemory` are reused as-is; `HybridSearch` and `OpenAIEmbedder` will provide their missing dependencies.

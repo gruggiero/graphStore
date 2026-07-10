@@ -1,7 +1,8 @@
 package io.gruggiero.graphstore.domain.algebra
 
+import io.gruggiero.graphstore.domain.model._
+
 import java.time.Instant
-import io.gruggiero.graphstore.domain.model.*
 
 /** The single swappable storage seam. Neo4j is the committed impl; an in-memory impl backs fast
   * tests; FalkorDB/others remain possible.

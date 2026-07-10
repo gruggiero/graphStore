@@ -87,6 +87,8 @@ object Dependencies {
   }
 
   // --- scalafix custom rules ---
+  // scalafix-rules 0.14.x uses full cross-version (e.g. scalafix-rules_3.8.4),
+  // not binary cross-version (scalafix-rules_3), so CrossVersion.full is required.
   val scalafixRules: ModuleID =
-    "ch.epfl.scala" %% "scalafix-rules" % "0.14.7"
+    "ch.epfl.scala" %% "scalafix-rules" % "0.14.7" cross CrossVersion.full
 }
