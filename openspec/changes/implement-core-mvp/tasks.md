@@ -2,15 +2,15 @@
 
 ## 1. config-loading
 
-- [ ] Step 1 — typed contract: `ConfigError`, `GraphStoreConfig.load`, `ServerConfig`, `EmbedderConfig` (compiles in `modules/config/src/test/scala`, human gate)
-- [ ] Step 2 — test oracle: `ConfigLoadFullTest`, `ConfigDefaultsTest`, `ConfigMissingTest`, `ConfigValidationTest`, `ConfigSecretTest` + 2 Hedgehog properties (human gate)
-- [ ] Step 3 — implementation: `GraphStoreConfig.load` with Ciris env/prop loaders and `ConfigError`
-- [ ] Ring 0: `sbt config/compile` and `sbt config/Test/compile` pass
-- [ ] Ring 1: `sbt "scalafix --check"` and `sbt scalafmtCheckAll` pass
-- [ ] Ring 3: `sbt config/test` passes
-- [ ] Ring 5: Stryker4s on `modules/config/src/main/scala/io/gruggiero/graphstore/config/Config.scala` reaches threshold
-- [ ] Ring 8: Adversarial review of validation and secret handling
-- [ ] Concept-delta check + update `concept-inventory.md` + checkpoint
+- [x] Step 1 — typed contract: `ConfigError`, `GraphStoreConfig.load`, `ServerConfig`, `EmbedderConfig` (compiles in `modules/config/src/test/scala`, human gate)
+- [x] Step 2 — test oracle: `ConfigLoadFullTest`, `ConfigDefaultsTest`, `ConfigMissingTest`, `ConfigValidationTest`, `ConfigSecretTest` + 2 Hedgehog properties (human gate)
+- [x] Step 3 — implementation: `GraphStoreConfig.load` with Ciris env/prop loaders and `ConfigError`
+- [x] Ring 0: `sbt config/compile` and `sbt config/Test/compile` pass
+- [x] Ring 1: `sbt "scalafix --check"` and `sbt scalafmtCheckAll` pass
+- [x] Ring 3: `sbt config/test` passes (47 tests, 0 failures)
+- [x] Ring 5: Stryker4s on `modules/config/src/main/scala/io/gruggiero/graphstore/config/Config.scala` reaches threshold (100% mutation score)
+- [x] Ring 8: Adversarial review of validation and secret handling (no critical findings)
+- [x] Concept-delta check + update `concept-inventory.md` + checkpoint
 
 ## 2. openai-embedder
 

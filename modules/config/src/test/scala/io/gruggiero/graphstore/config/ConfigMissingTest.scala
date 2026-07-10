@@ -55,3 +55,15 @@ final class ConfigMissingTest extends munit.CatsEffectSuite:
       .attempt
       .map(_.left.toOption)
       .assertEquals(Some(ConfigError.Missing("GRAPHSTORE_NEO4J_URI")))
+
+  test("Missing.getMessage contains the key name"):
+    GraphStoreConfig
+      .loadFrom[IO](without("GRAPHSTORE_NEO4J_URI"))
+      .attempt
+      .map {
+        case Left(e: ConfigError.Missing) =>
+          e.getMessage.contains("GRAPHSTORE_NEO4J_URI") &&
+          e.getMessage.contains("Missing")
+        case _ => false
+      }
+      .assert

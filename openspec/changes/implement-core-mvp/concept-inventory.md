@@ -17,9 +17,11 @@
 
 All recorded package paths match real `package` clauses in the source files.
 All recorded type signatures and enum variants match the source.
-No `Gen[_]` or `Arbitrary[_]` declarations exist yet; the test generators table
-is empty. This inventory will be updated as test generators are added during
-the apply phase.
+`ConfigError` (sealed trait) and its variants have been verified against
+`Config.scala`. `Neo4jConfig.password` and `EmbedderConfig.apiKey` are now
+`Secret[String]` (Ciris). Test generators for `GraphStoreConfig` exist in
+`ConfigProperties.scala`. This inventory will be updated as subsequent specs
+are implemented during the apply phase.
 
 ## Opaque Types
 
@@ -39,6 +41,7 @@ the apply phase.
 | `SourceType` | enum | `Conversation`, `Document`, `StructuredData`, `ExternalAPI` | `io.gruggiero.graphstore.domain.model` | initial scaffold |
 | `Direction` | enum | `Incoming`, `Outgoing`, `Both` | `io.gruggiero.graphstore.domain.algebra` | initial scaffold |
 | `EntityResolutionStrategy` | enum | `Lexical`, `Vector` | `io.gruggiero.graphstore.config` | initial scaffold |
+| `ConfigError` | sealed trait (extends `Exception`) | `Missing(key: String)`, `Invalid(key: String, value: String, reason: String)` | `io.gruggiero.graphstore.config` | config-loading spec |
 
 ## Case Classes (Domain Value Objects)
 
@@ -51,10 +54,10 @@ the apply phase.
 | `Entity` | `name: String`, `entityType: String`, `properties: Map[String, String]`, `confidence: Option[Double]` | `io.gruggiero.graphstore.domain.model` | initial scaffold |
 | `Relationship` | `subject: String`, `predicate: String`, `object: String` (backtick field), `confidence: Option[Double]` | `io.gruggiero.graphstore.domain.model` | initial scaffold |
 | `SearchResult` | `node: Node`, `score: Double`, `explanation: Option[String]`, `edges: List[TemporalEdge]` | `io.gruggiero.graphstore.search` | initial scaffold |
-| `Neo4jConfig` | `uri: String`, `username: String`, `password: String`, `database: String` | `io.gruggiero.graphstore.neo4j` | initial scaffold |
+| `Neo4jConfig` | `uri: String`, `username: String`, `password: Secret[String]`, `database: String` | `io.gruggiero.graphstore.neo4j` | initial scaffold (password changed to `Secret[String]` by config-loading spec) |
 | `GraphStoreConfig` | `neo4j: Neo4jConfig`, `server: ServerConfig`, `embedder: EmbedderConfig`, `entityResolutionStrategy: EntityResolutionStrategy` | `io.gruggiero.graphstore.config` | initial scaffold |
 | `ServerConfig` | `host: String`, `port: Int` | `io.gruggiero.graphstore.config` | initial scaffold |
-| `EmbedderConfig` | `model: String`, `dimension: Int`, `apiKey: String` | `io.gruggiero.graphstore.config` | initial scaffold |
+| `EmbedderConfig` | `model: String`, `dimension: Int`, `apiKey: Secret[String]` | `io.gruggiero.graphstore.config` | initial scaffold (apiKey changed to `Secret[String]` by config-loading spec) |
 | `EpisodeProcessorConfig` | `parallelism: Int`, `entityResolutionThreshold: Double`, `entityTypes: List[EntityDefinition]` | `io.gruggiero.graphstore.episode` | initial scaffold |
 | `InMemoryGraphStore.State` | `nodes: Map[NodeId, Node]`, `edges: Map[EdgeId, TemporalEdge]` | `io.gruggiero.graphstore.neo4j.testkit` | initial scaffold |
 
@@ -121,7 +124,7 @@ the apply phase.
 | `Extractor` | extraction | `StructuredLLM` wrapper for entity/relationship extraction | `io.gruggiero.graphstore.episode.extraction` | initial scaffold |
 | `GraphStoreServer` | server | EmberServerBuilder wiring; currently partial | `io.gruggiero.graphstore.api` | initial scaffold |
 | `GraphStoreServiceImpl` | service impl | Smithy service impl; currently stubbed | `io.gruggiero.graphstore.api` | initial scaffold |
-| `GraphStoreConfig` | object | `load` method; currently stubbed | `io.gruggiero.graphstore.config` | initial scaffold |
+| `GraphStoreConfig` | object | `load[F[_]: Async]`, `loadFrom[F[_]: Async](Map)` — env-based config loading with Ciris `Secret` | `io.gruggiero.graphstore.config` | config-loading spec |
 | `Telemetry` | resource | otel4s/log4cats wiring; currently stubbed | `io.gruggiero.graphstore.telemetry` | initial scaffold |
 | `syntax` | helpers | `timed` extension, `now` helper | `io.gruggiero.graphstore.core` | initial scaffold |
 
@@ -144,7 +147,10 @@ the apply phase.
 
 | Generator | Generates | Location | Introduced By |
 |-----------|----------|----------|---------------|
-| *(none yet)* | | | |
+| `ConfigProperties.genConfig` | `GraphStoreConfig` with random valid values | `modules/config/src/test/scala/.../ConfigProperties.scala` | config-loading spec |
+| `ConfigProperties.genPort` | `Int` in [1, 65535] | `modules/config/src/test/scala/.../ConfigProperties.scala` | config-loading spec |
+| `ConfigProperties.genDimension` | `Int` in [1, 10000] | `modules/config/src/test/scala/.../ConfigProperties.scala` | config-loading spec |
+| `ConfigProperties.genStrategy` | `String` — case-randomised "lexical"/"vector" | `modules/config/src/test/scala/.../ConfigProperties.scala` | config-loading spec |
 
 ## New Concepts Expected from implement-core-mvp
 
@@ -156,7 +162,7 @@ to this inventory during the apply phase:
 | `Neo4jRuntimeError` | sealed trait | `io.gruggiero.graphstore.neo4j` | `neo4j-store` |
 | `EmbeddingError` | sealed trait | `io.gruggiero.graphstore.embedder` | `openai-embedder` |
 | `SearchFusionError` | sealed trait | `io.gruggiero.graphstore.search` | `hybrid-search` |
-| `ConfigError` | sealed trait | `io.gruggiero.graphstore.config` | `config-loading` |
+| ~~`ConfigError`~~ | ~~sealed trait~~ | ~~`io.gruggiero.graphstore.config`~~ | ~~`config-loading`~~ — **DONE** (moved to Sealed Traits table above) |
 | Test generators for `Node`, `TemporalEdge`, `Episode`, `Relationship` | `Gen[_]` | `modules/*/src/test/scala/...` | all specs |
 
 ## Concepts to Reuse by This Change
