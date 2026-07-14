@@ -1,5 +1,14 @@
 # Spec: Neo4j-backed GraphStore
 
+## Concepts Used (behavioral)
+
+| Concept | Role here | File |
+|---------|-----------|------|
+| `GraphStore` | All 11 algebra actions move from stub to real via Neo4j Cypher; state components `nodes` and `edges` gain a Neo4j-backed runtime host | [graph-store.md](../../../concepts/graph-store.md) |
+| `TemporalInvalidation` | `invalidateEdge` action is called by this concept's sync; the Neo4j impl must close `validTo` correctly | [temporal-invalidation.md](../../../concepts/temporal-invalidation.md) |
+
+This spec does not alter any concept's actions, state, or synchronizations — it fills the stubbed Neo4j implementation of existing `GraphStore` actions. The `graph-store.md` concept file's Implementation map will be updated during apply (REGISTRY UPDATE, Step 12) to reflect the real `Neo4jGraphStoreImpl` method bodies replacing `???`.
+
 ## Concepts Used (from inventory)
 
 | Concept | Kind | Package |
@@ -24,6 +33,11 @@
 | `Neo4jRuntimeError` | sealed trait | Errors raised by the Neo4j driver (connectivity, constraint violations, Cypher execution). |
 
 ## Requirements
+
+<!-- ALTITUDE RULE: requirements and scenarios use behavioral vocabulary only
+     (GraphStore/action references, bi-temporal predicate language, test
+     vectors). Module names, Cypher query text, and Neo4j driver details
+     belong in "## Implementation Anchors" below, never in a Given/When/Then. -->
 
 ### Requirement 1: `Neo4jGraphStore.resource` shall construct a `Resource[F, GraphStore[F]]` from `Neo4jConfig` that acquires a neotypes async driver, verifies connectivity, and releases it on finalization.
 
@@ -86,6 +100,11 @@
 **Given** a `name`, `entityType`, and `threshold`,  
 **When** `findSimilarNodes` is called,  
 **Then** it returns nodes whose `labels` contain the exact name and whose `entityType` label matches, paired with a score (`1.0` for exact match, otherwise `0.0`); only results with `score >= threshold` are returned.
+
+**Adversarial case** (ADVERSARIAL RULE — "only results with `score >= threshold`")
+**Given** a node whose `labels` do not contain the exact `name` (score `0.0`) and a `threshold` of `0.5`,
+**When** `findSimilarNodes` is called,
+**Then** that node is NOT returned, even if its `entityType` label matches — the score `0.0` is below the threshold `0.5`.
 
 ### Requirement 7: `neighbors` and `shortestPath` shall traverse the graph using valid-time semantics.
 
@@ -165,3 +184,17 @@ Generator strategy: `genTemporalEdge` builds edges with `validFrom` in `[-1000, 
 - [ ] Ring 7: Not applicable
 - [x] Ring 8: Adversarial review of Cypher parameters and temporal predicates
 - [ ] Ring 9: Not applicable (no telemetry API operations in this spec)
+
+## Implementation Anchors
+
+| Anchor | Kind | Where | Note |
+|--------|------|-------|------|
+| `Neo4jGraphStoreImpl` | class | `modules/neo4j/src/main/scala/io/gruggiero/graphstore/neo4j/Neo4jGraphStoreImpl.scala` | All 11 methods currently `???`; this spec fills them |
+| `Neo4jGraphStore` | object | `modules/neo4j/src/main/scala/io/gruggiero/graphstore/neo4j/Neo4jGraphStore.scala` | `resource` method currently `???`; this spec fills it |
+| `Neo4jConfig` | case class | `modules/neo4j/src/main/scala/io/gruggiero/graphstore/neo4j/Neo4jConfig.scala` | Reused as-is |
+| `InMemoryGraphStore` | testkit | `modules/neo4j/src/test/scala/io/gruggiero/graphstore/neo4j/testkit/InMemoryGraphStore.scala` | Oracle for property tests |
+| `GraphStore[F]` | trait | `modules/domain/src/main/scala/io/gruggiero/graphstore/domain/algebra/GraphStore.scala` | Algebra being implemented |
+| neotypes `AsyncDriver` | dependency | `modules/neo4j` | Cypher execution via neotypes cats-effect integration |
+| bi-temporal predicate | Cypher fragment | `Neo4jGraphStoreImpl` | `r.valid_from <= $t AND (r.valid_to IS NULL OR r.valid_to > $t) AND r.expired_at IS NULL` |
+| `Neo4jRuntimeError` | sealed trait | `modules/neo4j/src/main/scala/.../Neo4jRuntimeError.scala` (new) | `ConnectionFailed`, `ConstraintViolation`, `NotFound`, `CypherError` variants |
+| Testcontainers Neo4j | test dep | `modules/neo4j` Test scope | Real Neo4j for Ring 4 compatibility tests |

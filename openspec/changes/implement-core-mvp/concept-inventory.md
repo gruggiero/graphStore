@@ -171,3 +171,31 @@ to this inventory during the apply phase:
 - `Node`, `TemporalEdge`, `Episode`, `EpisodeResult`, `Entity`, `Relationship`, and `SourceType` are the domain vocabulary reused by all specs.
 - `InMemoryGraphStore` is the oracle for `Neo4jGraphStoreImpl` tests.
 - `EpisodeProcessor` and `GraphStoreMemory` are reused as-is; `HybridSearch` and `OpenAIEmbedder` will provide their missing dependencies.
+
+## Behavioral Concepts (registry pass)
+
+The project has a concept registry at `openspec/concepts/` (10 concepts, see
+`openspec/concepts/README.md`). The registry was populated by the
+`openspec-extract-concepts` procedure from `docs/graphstore-project.md` and
+verified against the actual source tree.
+
+**registry-check.sh**: OK (142 implementation-map tokens verified, 0 spec concept references checked — no active change specs cited behavioral concepts at initial scan time)
+
+**Stale implementation-map rows**: none
+
+**Unregistered actions / syncs / state components**:
+- `Neo4jGraphStoreImpl` — all 11 methods are stubbed (`???`); the registry records this as a deviation in `graph-store.md`. The `neo4j-store` spec will fill these.
+- `OpenAIEmbedder` — `embed` and `embedBatch` are stubbed; the registry records this in `embedder.md`. The `openai-embedder` spec will fill these.
+- `HybridSearch.hybridSearch` — stubbed; the registry records this in `hybrid-search.md`. The `hybrid-search` spec will fill this.
+- `Telemetry.resource` — stubbed; the registry records this in `telemetry.md`. The `telemetry` spec will fill this.
+- `GraphStoreServiceImpl` — does not yet extend the generated `GraphStoreService` trait; the registry records this in `graph-store-api.md`. The `api-service` spec will fill this.
+- `EmbeddingCache` — exists and is functional but is NOT wired into `EpisodeProcessor` or `HybridSearch`. The `openai-embedder` spec will wire it.
+- `EpisodeResult.errors` — always `Nil` (no error completion case in the pipeline). Not addressed by this change's specs.
+
+**Concepts this change will alter** (requires REGISTRY UPDATE in apply Step 12):
+- `GraphStore` — `Neo4jGraphStoreImpl` methods will be implemented (actions move from stub to real)
+- `Embedder` — `OpenAIEmbedder` methods will be implemented; `EmbeddingCache` will be wired
+- `HybridSearch` — `hybridSearch` will be implemented
+- `Config` — `load` already implemented; no concept file change needed
+- `Telemetry` — `resource` will be implemented
+- `GraphStoreAPI` — `GraphStoreServiceImpl` will implement the generated trait

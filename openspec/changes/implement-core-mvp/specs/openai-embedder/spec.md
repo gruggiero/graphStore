@@ -1,5 +1,15 @@
 # Spec: OpenAI Embedder
 
+## Concepts Used (behavioral)
+
+| Concept | Role here | File |
+|---------|-----------|------|
+| `Embedder` | `embed` and `embedBatch` actions move from stub to real; `EmbeddingCache` is wired into the action flow | [embedder.md](../../../concepts/embedder.md) |
+| `EpisodeIngestion` | Consumes `Embedder/embed` via the EmbedForIngestion sync; this spec completes the dependency | [episode-ingestion.md](../../../concepts/episode-ingestion.md) |
+| `HybridSearch` | Consumes `Embedder/embed` via the EmbedForSearch sync; this spec completes the dependency | [hybrid-search.md](../../../concepts/hybrid-search.md) |
+
+This spec fills the stubbed `OpenAIEmbedder` methods and wires `EmbeddingCache`. The `embedder.md` concept file's Implementation map will be updated during apply (REGISTRY UPDATE, Step 12) to reflect the real method bodies and the cache wiring.
+
 ## Concepts Used (from inventory)
 
 | Concept | Kind | Package |
@@ -18,6 +28,16 @@
 
 ## Requirements
 
+<!-- ALTITUDE RULE: requirements and scenarios use behavioral vocabulary only
+     (Embedder/action references, embedding dimension, test vectors). HTTP
+     endpoint URLs, JSON field names, and http4s client details belong in
+     "## Implementation Anchors" below, never in a Given/When/Then.
+
+     MUST-CONFIRM: the OpenAI embeddings API endpoint URL, request/response
+     JSON schema, and the model-specific embedding dimension are external to
+     this repo. The apply phase (REGISTRY GATE, Step 0c) MUST stop and confirm
+     these against the OpenAI API documentation before implementation. -->
+
 ### Requirement 1: `OpenAIEmbedder.embed` shall return an `EmbeddingVector` of the configured dimension for a single input string.
 
 **Given** a configured `OpenAIEmbedder` and a non-empty string `text`,  
@@ -28,6 +48,11 @@
 **Given** an API response with an unexpected dimension or malformed JSON,  
 **When** `embed` is called,  
 **Then** it returns `EmbeddingError.DimensionMismatch` or `EmbeddingError.DecodeFailure` with the response text, never a partial vector.
+
+**Adversarial case** (ADVERSARIAL RULE — "never a partial vector")
+**Given** an API response with a truncated embedding vector (length < `dimension`),
+**When** `embed` is called,
+**Then** it returns `EmbeddingError.DimensionMismatch` — a vector of the wrong length is NOT returned as a partial result, even if the first N elements are valid.
 
 ### Requirement 2: `OpenAIEmbedder.embedBatch` shall return one embedding vector per input string.
 
@@ -124,3 +149,16 @@ Generator strategy: `Range.linear` for string and repeat count; stub client reco
 - [ ] Ring 7: Not applicable
 - [x] Ring 8: Adversarial review of error handling and dimension checks
 - [ ] Ring 9: Not applicable
+
+## Implementation Anchors
+
+| Anchor | Kind | Where | Note |
+|--------|------|-------|------|
+| `OpenAIEmbedder` | class | `modules/embedder/src/main/scala/io/gruggiero/graphstore/embedder/OpenAIEmbedder.scala` | `embed`/`embedBatch` currently `???`; this spec fills them |
+| `EmbeddingCache` | class | `modules/embedder/src/main/scala/io/gruggiero/graphstore/embedder/EmbeddingCache.scala` | Exists and functional; this spec wires it into `OpenAIEmbedder` |
+| `Embedder[F]` | trait | `modules/domain/src/main/scala/io/gruggiero/graphstore/domain/algebra/GraphStore.scala` | Algebra being implemented |
+| `EmbedderConfig` | case class | `modules/config/src/main/scala/io/gruggiero/graphstore/config/Config.scala` | `model`, `dimension`, `apiKey: Secret[String]` |
+| http4s ember-client | dependency | `modules/embedder` | HTTP client for OpenAI API |
+| OpenAI embeddings endpoint | external API | **MUST-CONFIRM** — `https://api.openai.com/v1/embeddings` (per OpenAI API docs) | Request: `{"input": text, "model": model}`; response: `{"data": [{"embedding": [...]}]}` |
+| `EmbeddingError` | sealed trait | `modules/embedder/src/main/scala/.../EmbeddingError.scala` (new) | `ApiFailure`, `DecodeFailure`, `DimensionMismatch`, `BatchSizeMismatch`, `EmptyBatch` |
+| ADK4S `Embedder[F]` | trait | `org.adk4s.core.component.Embedder` | Returns `Vector[Double]`; bridge to `Vector[Float]` needed (R4) |

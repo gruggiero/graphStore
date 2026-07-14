@@ -1,5 +1,13 @@
 # Spec: Telemetry
 
+## Concepts Used (behavioral)
+
+| Concept | Role here | File |
+|---------|-----------|------|
+| `Telemetry` | `resource` action moves from stub to real — otel4s Tracer + log4cats Logger + Meter wiring | [telemetry.md](../../../concepts/telemetry.md) |
+
+This spec fills the stubbed `Telemetry.resource` method. The `telemetry.md` concept file's Implementation map will be updated during apply (REGISTRY UPDATE, Step 12).
+
 ## Concepts Used (from inventory)
 
 | Concept | Kind | Package |
@@ -15,6 +23,17 @@
 | `GraphStoreMeters` | class | Counters/gauges for episodes, edges, and recall latency. |
 
 ## Requirements
+
+<!-- ALTITUDE RULE: requirements and scenarios use behavioral vocabulary only
+     (Telemetry/resource action references, span/metric behavior, test
+     vectors). otel4s class names, log4cats API details, and SDK
+     initialization specifics belong in "## Implementation Anchors" below,
+     never in a Given/When/Then.
+
+     MUST-CONFIRM: span names and metric names should follow OpenTelemetry
+     semantic conventions. The apply phase (REGISTRY GATE, Step 0c) MUST
+     confirm the naming conventions against the OpenTelemetry semantic
+     conventions documentation. -->
 
 ### Requirement 1: `Telemetry.resource` shall return a `Resource[F, Telemetry[F]]` that initializes an `otel4s` `Tracer`.
 
@@ -100,3 +119,15 @@ Generator strategy: `Range.linear(0, 100)` for repeat count; test with a stub `M
 - [ ] Ring 7: Not applicable
 - [x] Ring 8: Adversarial review of resource cleanup
 - [x] Ring 9: Span and metric instrumentation contracts verified by unit tests
+
+## Implementation Anchors
+
+| Anchor | Kind | Where | Note |
+|--------|------|-------|------|
+| `Telemetry` | case class + object | `modules/telemetry/src/main/scala/io/gruggiero/graphstore/telemetry/Telemetry.scala` | `resource` currently `???`; this spec fills it |
+| `GraphStoreMeters` | class (new) | `modules/telemetry/src/main/scala/.../GraphStoreMeters.scala` | `episodesIngested`, `edgesInvalidated`, `recallLatency` |
+| otel4s `Tracer[F]` | dependency | `modules/telemetry` | `OtelJava.global` or no-op test provider |
+| log4cats `Logger[F]` | dependency | `modules/telemetry` | `Slf4jFactory` for structured logging |
+| otel4s `Meter[F]` | dependency | `modules/telemetry` | Counters and histograms |
+| Span names | **MUST-CONFIRM** | `process`, `hybridSearch`, Neo4j transactions | Per OpenTelemetry semantic conventions |
+| Metric names | **MUST-CONFIRM** | `graphstore.episodes_ingested`, `graphstore.edges_invalidated`, `graphstore.recall_latency` | Per OpenTelemetry semantic conventions |

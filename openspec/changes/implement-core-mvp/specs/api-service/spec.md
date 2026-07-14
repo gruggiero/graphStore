@@ -1,5 +1,15 @@
 # Spec: Smithy API Service Implementation
 
+## Concepts Used (behavioral)
+
+| Concept | Role here | File |
+|---------|-----------|------|
+| `GraphStoreAPI` | `processEpisode`, `searchMemory`, `queryAtTime` actions move from stub to real — the service impl extends the generated trait | [graph-store-api.md](../../../concepts/graph-store-api.md) |
+| `AgentMemory` | `remember` and `recall` actions are delegated to via the IngestEpisode and RecallMemory syncs | [agent-memory.md](../../../concepts/agent-memory.md) |
+| `GraphStore` | `nodeAt` and `edgesAt` actions are queried directly for `queryAtTime` (QueryStateAtTime sync) | [graph-store.md](../../../concepts/graph-store.md) |
+
+This spec fills the stubbed `GraphStoreServiceImpl` and wires the server. The `graph-store-api.md` concept file's Implementation map will be updated during apply (REGISTRY UPDATE, Step 12) to reflect the real service impl replacing the placeholder.
+
 ## Concepts Used (from inventory)
 
 | Concept | Kind | Package |
@@ -18,6 +28,18 @@
 | `GraphStoreServiceImpl` | class | Implements `GraphStoreService[F]` by delegating to `GraphStoreMemory`. |
 
 ## Requirements
+
+<!-- ALTITUDE RULE: requirements and scenarios use behavioral vocabulary only
+     (GraphStoreAPI/action references, HTTP status codes, DTO field names,
+     test vectors). Smithy operation names, codegen trait details, and
+     http4s server internals belong in "## Implementation Anchors" below,
+     never in a Given/When/Then.
+
+     MUST-CONFIRM: the `TOOL_RESULT -> Conversation` source-type mapping in
+     R4 is a code mapping whose authoritative source is the ADK4S
+     `adk4s-memory-api` `SourceType` enum. The apply phase (REGISTRY GATE,
+     Step 0c) MUST confirm this mapping against the ADK4S source at
+     `/home/gruggiero/git/rs/adk4s` before implementation. -->
 
 ### Requirement 1: `GraphStoreServiceImpl` shall implement `GraphStoreService` for `processEpisode`.
 
@@ -53,6 +75,8 @@
 **Then** it returns `NotFound` (404).
 
 ### Requirement 4: DTO-to-domain conversions must preserve the source type mapping.
+
+**MUST-CONFIRM — do not invent**: the `TOOL_RESULT -> Conversation` mapping is a code mapping whose authoritative source is the ADK4S `adk4s-memory-api` `SourceType` enum. Confirm against `/home/gruggiero/git/rs/adk4s` before implementation.
 
 **Given** any `io.gruggiero.graphstore.api.SourceType` (Smithy),  
 **When** it is converted to `io.gruggiero.graphstore.domain.model.SourceType`,  
@@ -130,3 +154,18 @@ Generator strategy: `genInvalidProcessEpisodeInput` generates empty content or m
 - [ ] Ring 7: Not applicable
 - [x] Ring 8: Adversarial review of validation short-circuit and error mapping
 - [ ] Ring 9: Not applicable (server spans deferred to v0.2)
+
+## Implementation Anchors
+
+| Anchor | Kind | Where | Note |
+|--------|------|-------|------|
+| `GraphStoreServiceImpl` | class | `modules/api/src/main/scala/io/gruggiero/graphstore/api/GraphStoreServiceImpl.scala` | Currently a placeholder; this spec fills it |
+| `GraphStoreService` | generated trait | smithy4s codegen from `smithy/src/main/smithy/graphstore.smithy` | `processEpisode`, `searchMemory`, `queryAtTime` operations |
+| `GraphStoreMemory` | class | `modules/episode/src/main/scala/io/gruggiero/graphstore/memory/GraphStoreMemory.scala` | Delegated to for `remember`/`recall` |
+| `GraphStoreServer` | class | `modules/api/src/main/scala/io/gruggiero/graphstore/api/GraphStoreServer.scala` | EmberServerBuilder wiring |
+| `GraphStore[F]` | trait | `modules/domain/src/main/scala/io/gruggiero/graphstore/domain/algebra/GraphStore.scala` | Queried directly for `queryAtTime` |
+| Smithy errors | error structures | `smithy/src/main/smithy/graphstore.smithy` | `ValidationError` (400), `ProcessingError` (500), `NotFound` (404) |
+| `SourceType` mapping | **MUST-CONFIRM** | `GraphStoreMemory.toDomain` | `TOOL_RESULT -> Conversation` — confirm against ADK4S source |
+| http4s `EmberServerBuilder` | dependency | `modules/api` | Server assembly |
+| `SimpleRestJsonBuilder.routes` | smithy4s-http4s | `modules/api` | JSON routes from generated service trait |
+| Validation middleware | new | `modules/api/src/main/scala/.../middleware/` (new) | Request validation before delegating to `GraphStoreMemory` |

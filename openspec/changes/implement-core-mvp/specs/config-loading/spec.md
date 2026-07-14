@@ -1,5 +1,13 @@
 # Spec: Configuration Loading
 
+## Concepts Used (behavioral)
+
+| Concept | Role here | File |
+|---------|-----------|------|
+| `Config` | `load` action is already implemented; this spec formalizes the behavior and adds error completion cases | [config.md](../../../concepts/config.md) |
+
+This spec does not alter the `Config` concept's actions or state — `load` is already implemented. The `config.md` concept file needs no REGISTRY UPDATE.
+
 ## Concepts Used (from inventory)
 
 | Concept | Kind | Package |
@@ -18,6 +26,12 @@
 | `GraphStoreConfig.load` | method | `F[GraphStoreConfig]` via Ciris. |
 
 ## Requirements
+
+<!-- ALTITUDE RULE: requirements and scenarios use behavioral vocabulary only
+     (Config/load action references, config field names, test vectors).
+     Environment variable names, Ciris API details, and `Secret` wrapper
+     internals belong in "## Implementation Anchors" below, never in a
+     Given/When/Then. -->
 
 ### Requirement 1: `GraphStoreConfig.load` shall read all required configuration values from environment variables.
 
@@ -115,3 +129,15 @@ Generator strategy: `Config.Keys.all` is the set of required env keys; `genParti
 - [ ] Ring 7: Not applicable
 - [x] Ring 8: Adversarial review of secret handling and validation
 - [ ] Ring 9: Not applicable
+
+## Implementation Anchors
+
+| Anchor | Kind | Where | Note |
+|--------|------|-------|------|
+| `GraphStoreConfig` | object + case class | `modules/config/src/main/scala/io/gruggiero/graphstore/config/Config.scala` | `load[F]`, `loadFrom[F]` already implemented |
+| `ConfigError` | sealed trait | `modules/config/src/main/scala/io/gruggiero/graphstore/config/Config.scala` | `Missing(key)`, `Invalid(key, value, reason)` |
+| `Neo4jConfig` | case class | `modules/neo4j/src/main/scala/io/gruggiero/graphstore/neo4j/Neo4jConfig.scala` | `password: Secret[String]` |
+| `EmbedderConfig` | case class | `modules/config/src/main/scala/io/gruggiero/graphstore/config/Config.scala` | `apiKey: Secret[String]` |
+| Ciris `env` / `ConfigValue` | dependency | `modules/config` | Env-var loading with `.secret`, `.default`, `.option` |
+| Required env vars | config keys | `GRAPHSTORE_NEO4J_URI`, `GRAPHSTORE_NEO4J_USERNAME`, `GRAPHSTORE_NEO4J_PASSWORD`, `GRAPHSTORE_EMBEDDER_MODEL`, `GRAPHSTORE_EMBEDDER_DIMENSION`, `GRAPHSTORE_EMBEDDER_API_KEY` | Listed in `GraphStoreConfig.Keys` |
+| Optional env vars (defaults) | config keys | `GRAPHSTORE_SERVER_HOST` (`0.0.0.0`), `GRAPHSTORE_SERVER_PORT` (`8080`), `GRAPHSTORE_NEO4J_DATABASE` (`neo4j`), `GRAPHSTORE_ENTITY_RESOLUTION_STRATEGY` (`Lexical`) | |

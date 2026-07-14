@@ -1,5 +1,16 @@
 # Spec: Hybrid Search
 
+## Concepts Used (behavioral)
+
+| Concept | Role here | File |
+|---------|-----------|------|
+| `HybridSearch` | `hybridSearch` action moves from stub to real — Lucene keyword + semantic cosine + RRF fusion | [hybrid-search.md](../../../concepts/hybrid-search.md) |
+| `GraphStore` | `findEdges` and `nodeAt` actions are queried for graph state at `validAt` | [graph-store.md](../../../concepts/graph-store.md) |
+| `Embedder` | `embed` action is called for the query string (EmbedForSearch sync) | [embedder.md](../../../concepts/embedder.md) |
+| `AgentMemory` | `recall` action delegates to `hybridSearch` (RecallMemory sync); this spec completes the dependency | [agent-memory.md](../../../concepts/agent-memory.md) |
+
+This spec fills the stubbed `HybridSearch.hybridSearch` method. The `hybrid-search.md` concept file's Implementation map will be updated during apply (REGISTRY UPDATE, Step 12).
+
 ## Concepts Used (from inventory)
 
 | Concept | Kind | Package |
@@ -19,6 +30,18 @@
 | `SearchFusionError` | sealed trait | Errors for Lucene index failures, embedder failures, and invalid `k`. |
 
 ## Requirements
+
+<!-- ALTITUDE RULE: requirements and scenarios use behavioral vocabulary only
+     (HybridSearch/action references, fused score, ranking, test vectors).
+     Lucene class names, RRF formula constants, and index implementation
+     details belong in "## Implementation Anchors" below, never in a
+     Given/When/Then.
+
+     MUST-CONFIRM: the RRF constant `k` (default 60) is an external parameter
+     from the information-retrieval literature. The apply phase (REGISTRY GATE,
+     Step 0c) MUST confirm this against the original RRF paper (Cormack,
+     Clarke, Buettcher, 2009, "Reciprocal Rank Fusion outperforms Condorcet
+     and individual Rank Learning Methods"). -->
 
 ### Requirement 1: `HybridSearch.hybridSearch` shall return up to `k` `SearchResult` values valid at the requested time.
 
@@ -120,3 +143,16 @@ Generator strategy: `Range.linear(1, 100)` for rank positions; verifies RRF mono
 - [ ] Ring 7: Not applicable
 - [x] Ring 8: Adversarial review of invalid `k` and parse failures
 - [ ] Ring 9: Not applicable
+
+## Implementation Anchors
+
+| Anchor | Kind | Where | Note |
+|--------|------|-------|------|
+| `HybridSearch` | class | `modules/search/src/main/scala/io/gruggiero/graphstore/search/HybridSearch.scala` | `hybridSearch` currently `???`; this spec fills it |
+| `SearchResult` | case class | `modules/search/src/main/scala/io/gruggiero/graphstore/search/SearchResult.scala` | `node`, `score`, `explanation`, `edges` |
+| `GraphStore[F]` | trait | `modules/domain/src/main/scala/io/gruggiero/graphstore/domain/algebra/GraphStore.scala` | Queried for nodes/edges at `validAt` |
+| `Embedder[F]` | trait | `modules/domain/src/main/scala/io/gruggiero/graphstore/domain/algebra/GraphStore.scala` | Embeds the query string |
+| Apache Lucene `RAMDirectory` | dependency | `modules/search` | Per-call in-memory index for keyword search |
+| Lucene `QueryParser` + `BM25Similarity` | dependency | `modules/search` | Keyword scoring |
+| RRF constant `k` | parameter | `HybridSearch` | **MUST-CONFIRM** — default 60 per Cormack et al. 2009 |
+| `SearchFusionError` | sealed trait | `modules/search/src/main/scala/.../SearchFusionError.scala` (new) | `InvalidK`, `InvalidQuery`, `EmbeddingFailure` |
