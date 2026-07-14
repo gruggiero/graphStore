@@ -1,17 +1,17 @@
 package io.gruggiero.graphstore.memory
 
 import cats.effect.kernel.Async
-import cats.syntax.all._
-import io.gruggiero.graphstore.domain.model._
+import cats.syntax.all.*
+import io.gruggiero.graphstore.domain.model.*
 import io.gruggiero.graphstore.episode.EpisodeProcessor
 import io.gruggiero.graphstore.search.HybridSearch
 import io.gruggiero.graphstore.search.SearchResult
 import org.adk4s.memory.AgentMemory
+import org.adk4s.memory.Episode as ApiEpisode
 import org.adk4s.memory.EpisodeOutcome
 import org.adk4s.memory.MemoryHit
+import org.adk4s.memory.SourceType as ApiSource
 import org.adk4s.memory.TemporalScope
-import org.adk4s.memory.{Episode => ApiEpisode}
-import org.adk4s.memory.{SourceType => ApiSource}
 
 /** Implements ADK4S `AgentMemory[F]` on top of `EpisodeProcessor` + `HybridSearch`. This is the
   * class an ADK4S agent receives (typically wrapped by `MemoryRetriever` from `adk4s-memory-api`).

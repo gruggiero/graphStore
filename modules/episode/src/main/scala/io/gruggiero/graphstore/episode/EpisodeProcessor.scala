@@ -1,11 +1,11 @@
 package io.gruggiero.graphstore.episode
 
 import cats.effect.kernel.Async
-import cats.effect.syntax.all._
-import cats.syntax.all._
+import cats.effect.syntax.all.*
+import cats.syntax.all.*
 import io.gruggiero.graphstore.domain.algebra.Embedder
 import io.gruggiero.graphstore.domain.algebra.GraphStore
-import io.gruggiero.graphstore.domain.model._
+import io.gruggiero.graphstore.domain.model.*
 import io.gruggiero.graphstore.episode.extraction.Extractor
 import io.gruggiero.graphstore.temporal.TemporalInvalidation
 

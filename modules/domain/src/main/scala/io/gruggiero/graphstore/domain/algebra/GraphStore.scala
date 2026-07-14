@@ -1,6 +1,6 @@
 package io.gruggiero.graphstore.domain.algebra
 
-import io.gruggiero.graphstore.domain.model._
+import io.gruggiero.graphstore.domain.model.*
 
 import java.time.Instant
 

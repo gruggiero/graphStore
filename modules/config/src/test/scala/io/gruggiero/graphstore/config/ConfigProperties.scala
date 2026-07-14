@@ -2,11 +2,12 @@ package io.gruggiero.graphstore.config
 
 import cats.effect.IO
 import cats.effect.unsafe.implicits.global
-import ConfigTestHelpers.*
 import ciris.Secret
-import hedgehog.munit.HedgehogSuite
 import hedgehog.*
+import hedgehog.munit.HedgehogSuite
 import io.gruggiero.graphstore.neo4j.Neo4jConfig
+
+import ConfigTestHelpers.*
 
 /** Property-based tests for configuration loading (Ring 3). */
 final class ConfigProperties extends HedgehogSuite:

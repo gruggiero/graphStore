@@ -1,7 +1,7 @@
 package io.gruggiero.graphstore.core
 
 import cats.effect.kernel.Sync
-import cats.syntax.all._
+import cats.syntax.all.*
 
 import java.time.Instant
 

@@ -1,6 +1,7 @@
 package io.gruggiero.graphstore.config
 
 import cats.effect.IO
+
 import ConfigTestHelpers.*
 
 /** R3: Missing required configuration shall produce a typed `ConfigError`.

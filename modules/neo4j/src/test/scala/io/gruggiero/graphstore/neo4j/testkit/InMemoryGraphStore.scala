@@ -3,7 +3,8 @@ package io.gruggiero.graphstore.neo4j.testkit
 import cats.effect.kernel.Ref
 import cats.effect.kernel.Sync
 import cats.syntax.all.*
-import io.gruggiero.graphstore.domain.algebra.{Direction, GraphStore}
+import io.gruggiero.graphstore.domain.algebra.Direction
+import io.gruggiero.graphstore.domain.algebra.GraphStore
 import io.gruggiero.graphstore.domain.model.*
 
 import java.time.Instant
@@ -14,8 +15,6 @@ import java.time.Instant
   */
 final class InMemoryGraphStore[F[_]: Sync](ref: Ref[F, InMemoryGraphStore.State])
     extends GraphStore[F]:
-
-  import InMemoryGraphStore.State
 
   def createNode(n: Node): F[Unit] = ref.update(s => s.copy(nodes = s.nodes + (n.id -> n)))
   def getNode(id: NodeId): F[Option[Node]] = ref.get.map(_.nodes.get(id))

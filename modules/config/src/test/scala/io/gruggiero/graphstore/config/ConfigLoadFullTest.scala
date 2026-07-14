@@ -1,6 +1,7 @@
 package io.gruggiero.graphstore.config
 
 import cats.effect.IO
+
 import ConfigTestHelpers.*
 
 /** R1: `GraphStoreConfig.load` shall read all required configuration values from environment

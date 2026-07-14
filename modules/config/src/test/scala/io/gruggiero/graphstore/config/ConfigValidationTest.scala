@@ -1,6 +1,7 @@
 package io.gruggiero.graphstore.config
 
 import cats.effect.IO
+
 import ConfigTestHelpers.*
 
 /** R4: `port` and `dimension` must be positive integers.

@@ -3,7 +3,7 @@ package io.gruggiero.graphstore.neo4j
 import cats.effect.kernel.Async
 import io.gruggiero.graphstore.domain.algebra.Direction
 import io.gruggiero.graphstore.domain.algebra.GraphStore
-import io.gruggiero.graphstore.domain.model._
+import io.gruggiero.graphstore.domain.model.*
 import neotypes.AsyncDriver
 
 import java.time.Instant

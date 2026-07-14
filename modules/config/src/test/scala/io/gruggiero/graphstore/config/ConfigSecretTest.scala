@@ -1,8 +1,9 @@
 package io.gruggiero.graphstore.config
 
 import cats.effect.IO
-import ConfigTestHelpers.*
 import ciris.Secret
+
+import ConfigTestHelpers.*
 
 /** R5: Secrets (passwords and API keys) shall be loaded via Ciris `Secret` and never rendered in
   * plain text by `toString`.

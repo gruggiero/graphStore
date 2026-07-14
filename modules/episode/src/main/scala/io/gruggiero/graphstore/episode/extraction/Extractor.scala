@@ -1,7 +1,7 @@
 package io.gruggiero.graphstore.episode.extraction
 
 import cats.effect.kernel.Async
-import cats.syntax.all._
+import cats.syntax.all.*
 import io.gruggiero.graphstore.domain.model.Entity
 import io.gruggiero.graphstore.domain.model.EntityDefinition
 import io.gruggiero.graphstore.domain.model.Relationship

@@ -1,6 +1,7 @@
 package io.gruggiero.graphstore.config
 
 import cats.effect.IO
+
 import ConfigTestHelpers.*
 
 /** R2: `GraphStoreConfig.load` shall provide sensible defaults for optional fields.
