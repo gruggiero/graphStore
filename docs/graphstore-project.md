@@ -4,7 +4,7 @@
 **Repo (proposed):** `gruggiero/graphstore`
 **Type:** Standalone project — deployable service + embeddable library
 **Namespace:** `io.gruggiero.graphstore`
-**Scala:** 3.4.x · **Effect stack:** Cats Effect 3, fs2
+**Scala:** 3.8.x · **Effect stack:** Cats Effect 3, fs2
 **Storage:** Neo4j (committed, behind a swappable `GraphStore[F]` algebra)
 **Depends on ADK4S:** `adk4s-core`, `structured-llm`, `adk4s-memory-api`
 
