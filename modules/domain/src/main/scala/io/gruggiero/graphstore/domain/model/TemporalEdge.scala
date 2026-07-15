@@ -22,7 +22,7 @@ final case class TemporalEdge(
     embedding: Option[EmbeddingVector] = None
 ):
   def isValidAt(t: Instant): Boolean =
-    !validFrom.isAfter(t) && validTo.forall(t.isBefore)
+    !validFrom.isAfter(t) && validTo.forall(t.isBefore) && expiredAt.isEmpty
   def isActive: Boolean = expiredAt.isEmpty
   def invalidate(at: Instant): TemporalEdge = copy(validTo = Some(at))
 

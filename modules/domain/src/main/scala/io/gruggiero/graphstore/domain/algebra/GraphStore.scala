@@ -25,6 +25,13 @@ trait GraphStore[F[_]]:
   def nodeAt(id: NodeId, at: Instant): F[Option[Node]]
   def edgesAt(id: NodeId, at: Instant): F[List[TemporalEdge]]
 
+  /** All nodes, optionally filtered to those valid at `validAt`. Nodes are not versioned in v0.1
+    * (their `properties` carry `updatedAt`), so the `validAt` filter is currently a no-op for
+    * nodes; it is retained for forward-compatibility and symmetry with `findEdges`/`edgesAt`. Used
+    * by `HybridSearch` to enumerate the candidate set for keyword + semantic retrieval.
+    */
+  def listNodes(validAt: Option[Instant] = None): F[List[Node]]
+
   def findSimilarNodes(name: String, entityType: String, threshold: Double): F[List[(Node, Double)]]
   def neighbors(id: NodeId, relType: Option[String], dir: Direction): F[List[Node]]
   def shortestPath(from: NodeId, to: NodeId, maxHops: Int): F[Option[Int]]

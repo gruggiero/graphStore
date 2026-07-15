@@ -135,7 +135,7 @@ Generator strategy: `Range.linear(1, 100)` for rank positions; verifies RRF mono
 
 - [x] Ring 0: `sbt search/compile`, `sbt search/Test/compile`
 - [x] Ring 1: `sbt "scalafix --check"`, `sbt scalafmtCheckAll`
-- [ ] Ring 2: Architecture review — `search` may use Lucene; `domain` must not
+- [x] Ring 2: Architecture review — `search` may use Lucene; `domain` must not
 - [x] Ring 3: Property tests with stub `GraphStore` and `Embedder`
 - [ ] Ring 4: Not applicable (no persisted schema changes)
 - [x] Ring 5: Stryker4s on `HybridSearch`
@@ -143,6 +143,38 @@ Generator strategy: `Range.linear(1, 100)` for rank positions; verifies RRF mono
 - [ ] Ring 7: Not applicable
 - [x] Ring 8: Adversarial review of invalid `k` and parse failures
 - [ ] Ring 9: Not applicable
+
+## Requirement ↔ Test Cross-Reference
+
+| Requirement | Test Name | Status |
+|-------------|-----------|--------|
+| R1: top-k valid results | HybridSearchResultTest."returns at most k results" | ✅ |
+| R1: top-k valid results | HybridSearchResultTest."ordered by descending fused score" | ✅ |
+| R1: top-k valid results | HybridSearchResultTest."empty for empty store" | ✅ |
+| R2: Lucene keyword scoring | LuceneKeywordTest."matching via labels" | ✅ |
+| R2: Lucene keyword scoring | LuceneKeywordTest."matching via properties" | ✅ |
+| R2: Lucene keyword scoring | LuceneKeywordTest."empty for non-matching" | ✅ |
+| R2: Lucene keyword scoring | LuceneKeywordTest."exact match ranks above partial" | ✅ |
+| R2 error: invalid query | LuceneKeywordTest."catches invalid query syntax" | ✅ |
+| R3: cosine semantic | SemanticSearchTest."ranks by cosine similarity" | ✅ |
+| R3: cosine semantic | SemanticSearchTest."excludes nodes without embeddings" | ✅ |
+| R3: cosine semantic | SemanticSearchTest."empty when no embeddings" | ✅ |
+| R3: cosine semantic | SemanticSearchTest."zero-vector graceful" | ✅ |
+| R4: RRF fusion | RRFFusionTest."correct scores" | ✅ |
+| R4: RRF fusion | RRFFusionTest."only one ranking contribution" | ✅ |
+| R4: RRF fusion | RRFFusionTest."absent from both excluded" | ✅ |
+| R4: RRF fusion | RRFFusionTest."sorted descending" | ✅ |
+| R4: RRF fusion | RRFFusionTest."custom rrfK" | ✅ |
+| R4: RRF fusion | RRFFusionTest."empty rankings" | ✅ |
+| R5: provenance | SearchResultProvenanceTest."only edges valid at validAt" | ✅ |
+| R5: provenance | SearchResultProvenanceTest."explanation string" | ✅ |
+| R5: provenance | SearchResultProvenanceTest."expired edges excluded" | ✅ |
+| Error: k<=0 | HybridSearchResultTest."k=0 raises InvalidK" | ✅ |
+| Error: k<=0 | HybridSearchResultTest."negative k raises InvalidK" | ✅ |
+| Error: invalid query | HybridSearchResultTest."invalid query raises InvalidQuery" | ✅ |
+| Error: embedder failure | HybridSearchResultTest."embedder failure raises EmbeddingFailure" | ✅ |
+| Property 1 | SearchProperties."exact keyword match ranks in top-k" | ✅ |
+| Property 2 | SearchProperties."higher rank improves fused score" | ✅ |
 
 ## Implementation Anchors
 

@@ -33,6 +33,7 @@ final class Neo4jGraphStoreImpl[F[_]: Async](driver: AsyncDriver[F]) extends Gra
 
   def nodeAt(id: NodeId, at: Instant): F[Option[Node]] = ???
   def edgesAt(id: NodeId, at: Instant): F[List[TemporalEdge]] = ???
+  def listNodes(validAt: Option[Instant]): F[List[Node]] = ???
 
   def findSimilarNodes(
       name: String,

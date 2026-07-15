@@ -49,6 +49,11 @@ final class InMemoryGraphStore[F[_]: Sync](ref: Ref[F, InMemoryGraphStore.State]
       _.edges.values.toList.filter(e => (e.sourceId == id || e.targetId == id) && e.isValidAt(at))
     )
 
+  def listNodes(validAt: Option[Instant]): F[List[Node]] =
+    // Nodes are not versioned in v0.1; `validAt` is accepted for forward-compatibility but does
+    // not filter (no node valid-time interval exists yet).
+    ref.get.map(_.nodes.values.toList)
+
   def findSimilarNodes(
       name: String,
       entityType: String,

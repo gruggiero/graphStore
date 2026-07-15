@@ -81,7 +81,7 @@ on `GraphStoreMemory`, which depends on `HybridSearch` and `EpisodeProcessor`.
 
 - [ ] `config-loading` — Ciris `GraphStoreConfig.load` + `ConfigError` + tests
 - [ ] `openai-embedder` — `OpenAIEmbedder` + `EmbeddingError` + tests
-- [ ] `hybrid-search` — `HybridSearch` + `SearchFusionError` + tests
+- [x] `hybrid-search` — `HybridSearch` + `SearchFusionError` + tests
 - [ ] `neo4j-store` — `Neo4jGraphStore.resource` + `Neo4jGraphStoreImpl` + `Neo4jRuntimeError` + Testcontainers tests
 - [ ] `telemetry` — `Telemetry.resource` + `GraphStoreMeters` + tests
 - [ ] `api-service` — `GraphStoreServiceImpl` + `GraphStoreServer` telemetry wiring + tests

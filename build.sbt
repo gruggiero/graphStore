@@ -77,6 +77,9 @@ lazy val embedder = project.in(file("modules/embedder"))
 
 lazy val search = project.in(file("modules/search"))
   .dependsOn(domain, neo4j, embedder)
+  // InMemoryGraphStore testkit lives in neo4j Test scope; search tests use it as the
+  // GraphStore oracle (AGENTS.md). `test->test` exposes neo4j's test sources to search tests.
+  .dependsOn(neo4j % "test->test")
   .settings(name := "graphstore-search",
     libraryDependencies ++= Seq(Cats.effect, Fs2.core,
       Lucene.core, Lucene.queryParser, Lucene.analysis) ++ testDeps)

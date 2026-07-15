@@ -26,16 +26,16 @@
 
 ## 3. hybrid-search
 
-- [ ] Step 1 — typed contract: `HybridSearch` constructor, `SearchFusionError` ADT, `hybridSearch` signature (compiles in `modules/search/src/test/scala`, human gate)
-- [ ] Step 2 — test oracle: `HybridSearchResultTest`, `LuceneKeywordTest`, `SemanticSearchTest`, `RRFFusionTest`, `SearchResultProvenanceTest` + 2 Hedgehog properties (human gate)
-- [ ] Step 3 — implementation: `HybridSearch.hybridSearch` with Lucene + cosine + RRF fusion
-- [ ] Ring 0: `sbt search/compile` and `sbt search/Test/compile` pass
-- [ ] Ring 1: `sbt "scalafix --check"` and `sbt scalafmtCheckAll` pass
-- [ ] Ring 2: Architecture review — `search` may use Lucene; `domain` must not
-- [ ] Ring 3: `sbt search/test` passes
-- [ ] Ring 5: Stryker4s on `modules/search/src/main/scala/io/gruggiero/graphstore/search/HybridSearch.scala` reaches threshold
-- [ ] Ring 8: Adversarial review of invalid `k`, invalid Lucene query, and embedder failure
-- [ ] Concept-delta check + update `concept-inventory.md` + checkpoint
+- [x] Step 1 — typed contract: `HybridSearch` constructor, `SearchFusionError` ADT, `hybridSearch` signature (compiles in `modules/search/src/test/scala`, human gate)
+- [x] Step 2 — test oracle: `HybridSearchResultTest`, `LuceneKeywordTest`, `SemanticSearchTest`, `RRFFusionTest`, `SearchResultProvenanceTest` + 2 Hedgehog properties (human gate)
+- [x] Step 3 — implementation: `HybridSearch.hybridSearch` with Lucene + cosine + RRF fusion
+- [x] Ring 0: `sbt search/compile` and `sbt search/Test/compile` pass
+- [x] Ring 1: `sbt "scalafix --check"` and `sbt scalafmtCheckAll` pass
+- [x] Ring 2: Architecture review — `search` may use Lucene; `domain` must not
+- [x] Ring 3: `sbt search/test` passes
+- [x] Ring 5: Stryker4s on `modules/search/src/main/scala/io/gruggiero/graphstore/search/HybridSearch.scala` reaches threshold
+- [x] Ring 8: Adversarial review of invalid `k`, invalid Lucene query, and embedder failure
+- [x] Concept-delta check + update `concept-inventory.md` + checkpoint
 
 ## 4. neo4j-store
 

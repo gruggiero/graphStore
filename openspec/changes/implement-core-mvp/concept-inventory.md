@@ -43,6 +43,7 @@ are implemented during the apply phase.
 | `EntityResolutionStrategy` | enum | `Lexical`, `Vector` | `io.gruggiero.graphstore.config` | initial scaffold |
 | `ConfigError` | sealed trait (extends `Exception`) | `Missing(key: String)`, `Invalid(key: String, value: String, reason: String)` | `io.gruggiero.graphstore.config` | config-loading spec |
 | `EmbeddingError` | sealed trait (extends `Exception`) | `ApiFailure(status: Int, body: String)`, `DecodeFailure(body: String, reason: String)`, `DimensionMismatch(expected: Int, actual: Int)`, `BatchSizeMismatch(expected: Int, actual: Int)`, `EmptyBatch` (case object) | `io.gruggiero.graphstore.embedder` | openai-embedder spec |
+| `SearchFusionError` | sealed trait (extends `Exception`) | `InvalidK(k: Int)`, `InvalidQuery(query: String, reason: String)`, `EmbeddingFailure(cause: Throwable)` | `io.gruggiero.graphstore.search` | hybrid-search spec |
 
 ## Case Classes (Domain Value Objects)
 
@@ -66,7 +67,7 @@ are implemented during the apply phase.
 
 | Trait | Type Param | Methods | Package | Introduced By |
 |-------|-----------|---------|---------|---------------|
-| `GraphStore[F]` | `F` | `createNode`, `getNode`, `createNodes`, `createEdge`, `createEdges`, `invalidateEdge`, `findEdges`, `nodeAt`, `edgesAt`, `findSimilarNodes`, `neighbors`, `shortestPath` | `io.gruggiero.graphstore.domain.algebra` | initial scaffold |
+| `GraphStore[F]` | `F` | `createNode`, `getNode`, `createNodes`, `createEdge`, `createEdges`, `invalidateEdge`, `findEdges`, `nodeAt`, `edgesAt`, `listNodes`, `findSimilarNodes`, `neighbors`, `shortestPath` | `io.gruggiero.graphstore.domain.algebra` | initial scaffold (`listNodes` added by hybrid-search spec) |
 | `Embedder[F]` | `F` | `embed`, `embedBatch`, `dimension` | `io.gruggiero.graphstore.domain.algebra` | initial scaffold |
 | `AgentMemory[F]` | `F` | `remember`, `recall` | `org.adk4s.memory` (ADK4S) | ADK4S ProjectRef |
 
@@ -119,7 +120,7 @@ are implemented during the apply phase.
 | `OpenAIEmbedder` | `Embedder[F]` impl | http4s embedding client; implemented with `embed`/`embedBatch` via POST to OpenAI API, dimension validation, `EmbeddingError` error handling | `io.gruggiero.graphstore.embedder` | openai-embedder spec |
 | `EmbeddingCache` | cache | `Ref`-backed embedding memoization; wired into `OpenAIEmbedder` via `withCache`/`cached` companion methods | `io.gruggiero.graphstore.embedder` | openai-embedder spec |
 | `Adk4sEmbedderBridge` | `Embedder[F]` impl | Bridges ADK4S `Embedder[F]` (Vector[Double]) to GraphStore `Embedder[F]` (EmbeddingVector/Vector[Float]) with dimension validation | `io.gruggiero.graphstore.embedder` | openai-embedder spec |
-| `HybridSearch` | search | Lucene + semantic fusion; currently stubbed | `io.gruggiero.graphstore.search` | initial scaffold |
+| `HybridSearch` | search | Lucene BM25 keyword + cosine semantic fusion via RRF; `hybridSearch` implemented with configurable `rrfK` (default 60); companion has `private[search]` helpers `keywordSearch`, `semanticSearch`, `rrfFuse` | `io.gruggiero.graphstore.search` | initial scaffold (implemented by hybrid-search spec) |
 | `TemporalInvalidation` | invalidation | Closes exclusive-relationship validity on conflicts | `io.gruggiero.graphstore.temporal` | initial scaffold |
 | `EpisodeProcessor` | pipeline | extraction → embed → invalidation → persist | `io.gruggiero.graphstore.episode` | initial scaffold |
 | `GraphStoreMemory` | `AgentMemory[F]` impl | Bridges `EpisodeProcessor`/`HybridSearch` to ADK4S | `io.gruggiero.graphstore.memory` | initial scaffold |
@@ -188,7 +189,7 @@ verified against the actual source tree.
 **Unregistered actions / syncs / state components**:
 - `Neo4jGraphStoreImpl` — all 11 methods are stubbed (`???`); the registry records this as a deviation in `graph-store.md`. The `neo4j-store` spec will fill these.
 - `OpenAIEmbedder` — `embed` and `embedBatch` are now implemented; `EmbeddingCache` is wired via `withCache`/`cached` companion methods; `Adk4sEmbedderBridge` provides the Double→Float bridge. The `openai-embedder` spec is complete.
-- `HybridSearch.hybridSearch` — stubbed; the registry records this in `hybrid-search.md`. The `hybrid-search` spec will fill this.
+- `HybridSearch.hybridSearch` — now implemented with Lucene BM25 keyword + cosine semantic fusion via RRF (rrfK=60 default); companion helpers `keywordSearch`, `semanticSearch`, `rrfFuse` are `private[search]`. The `hybrid-search` spec is complete.
 - `Telemetry.resource` — stubbed; the registry records this in `telemetry.md`. The `telemetry` spec will fill this.
 - `GraphStoreServiceImpl` — does not yet extend the generated `GraphStoreService` trait; the registry records this in `graph-store-api.md`. The `api-service` spec will fill this.
 - `EmbeddingCache` — now wired into `OpenAIEmbedder` via `withCache`/`cached` companion methods. Not yet wired into `EpisodeProcessor` or `HybridSearch` (will be done by those specs).

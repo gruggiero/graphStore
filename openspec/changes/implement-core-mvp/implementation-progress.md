@@ -150,3 +150,89 @@
 ### Next spec
 
 `hybrid-search` (per `implementation-order.md`)
+
+## hybrid-search — COMPLETE
+
+**Date**: 2026-07-15
+**Commit**: pending
+
+### What was implemented
+
+- `SearchFusionError.scala`: sealed trait (extends `Exception`) with 3 variants:
+  `InvalidK(k: Int)`, `InvalidQuery(query: String, reason: String)`,
+  `EmbeddingFailure(cause: Throwable)`
+- `HybridSearch.scala`: full implementation from stub —
+  - `hybridSearch(query, k, validAt)`: validates `k > 0`, enumerates nodes via
+    `store.listNodes`, embeds query, runs keyword + semantic search, fuses via
+    RRF, returns top-k `SearchResult`s with provenance edges and explanation
+  - `keywordSearch` (companion, `private[search]`): per-call Lucene
+    `ByteBuffersDirectory` index with BM25 scoring over labels + properties;
+    catches `ParseException` → `Left(InvalidQuery)`
+  - `semanticSearch` (companion, `private[search]`): cosine similarity via
+    `EmbeddingVector.cosine`, dimension-matched, sorted descending
+  - `rrfFuse` (companion, `private[search]`): reciprocal rank fusion with
+    configurable `rrfK` (default 60, confirmed against Cormack et al. 2009)
+  - `rrfK` constructor parameter (default 60) for RRF smoothing constant
+- `GraphStore` trait: added `listNodes(validAt: Option[Instant]): F[List[Node]]`
+  — needed to enumerate candidate nodes for search (no such method existed)
+- `InMemoryGraphStore`: implemented `listNodes` (returns all nodes)
+- `Neo4jGraphStoreImpl`: stubbed `listNodes` (`???`)
+
+### Test results
+
+- 34 tests, 0 failures, 0 errors
+- Test files: `SearchTypedContract` (6), `LuceneKeywordTest` (5),
+  `SemanticSearchTest` (5), `RRFFusionTest` (6), `HybridSearchResultTest` (7),
+  `SearchResultProvenanceTest` (3), `SearchProperties` (2 Hedgehog properties)
+- Stryker4s mutation score: 90.91% (22 mutants, 20 detected, 2 equivalent
+  undetected — `indexOf`→`lastIndexOf` on unique-element rankings)
+
+### Rings passed
+
+| Ring | Status | Notes |
+|------|--------|-------|
+| 0 — compile | PASS | `sbt search/compile` and `sbt search/Test/compile` |
+| 1 — lint | PASS | `sbt scalafix --check` and `sbt scalafmtCheckAll` |
+| 2 — architecture | PASS | `search` may use Lucene; `domain` stays pure |
+| 3 — tests | PASS | 34 tests, 0 failures |
+| 4 — compatibility | N/A | No persisted schema changes |
+| 5 — mutation | PASS | 90.91% (above break=90%; 2 equivalent mutants) |
+| 8 — adversarial | PASS | All requirements PASS, no FAIL/PARTIAL items |
+
+### Adversarial review notes
+
+1. **`case None` branch in `hybridSearch`** — INFO. The `nodeById.get(id)`
+   `None` branch is unreachable (fused IDs always come from `nodes` which
+   populates `nodeById`). Kept as a safe fallback; no invalid state can be
+   constructed through public APIs.
+2. **Dimension mismatch in semantic search** — PASS. Nodes with mismatched
+   embedding dimensions are excluded (test added after mutation testing
+   caught the `== true` mutant).
+3. **Empty query / empty nodes** — PASS. Early returns prevent Lucene
+   `numHits > 0` requirement from crashing.
+4. **`TemporalEdge.isValidAt` change** — INFO. A pre-existing uncommitted
+   change added `&& expiredAt.isEmpty` to `isValidAt`. This was not introduced
+   by this spec but is consistent with the bi-temporal model. Left as-is.
+
+### Build changes
+
+- `build.sbt`: Added `.dependsOn(neo4j % "test->test")` to `search` module so
+  search tests can use `InMemoryGraphStore` as the GraphStore oracle
+- `stryker4s.conf`: Retargeted to `**/search/HybridSearch.scala` for Ring 5,
+  restored to `**/embedder/OpenAIEmbedder.scala` afterwards
+
+### Concept-delta
+
+- `SearchFusionError` sealed trait added to `io.gruggiero.graphstore.search`
+- `HybridSearch`: stub → full implementation with Lucene + semantic + RRF
+- `HybridSearch` companion: new `private[search]` helpers (`keywordSearch`,
+  `semanticSearch`, `rrfFuse`)
+- `HybridSearch` constructor: added `rrfK: Int = 60` parameter
+- `GraphStore[F]`: added `listNodes(validAt: Option[Instant]): F[List[Node]]`
+- `InMemoryGraphStore`: implemented `listNodes`
+- `Neo4jGraphStoreImpl`: stubbed `listNodes`
+- `concept-inventory.md` and `hybrid-search.md` concept registry updated
+
+### Next spec
+
+`neo4j-store` (per `implementation-order.md`)
