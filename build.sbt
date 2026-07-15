@@ -72,7 +72,8 @@ lazy val neo4j = project.in(file("modules/neo4j")).dependsOn(domain)
 lazy val embedder = project.in(file("modules/embedder"))
   .dependsOn(domain, adk4sCore)
   .settings(name := "graphstore-embedder",
-    libraryDependencies ++= Seq(Cats.effect, Http4s.emberClient) ++ testDeps)
+    libraryDependencies ++= Seq(Cats.effect, Http4s.emberClient, Http4s.circe,
+      Circe.jawn) ++ testDeps)
 
 lazy val search = project.in(file("modules/search"))
   .dependsOn(domain, neo4j, embedder)

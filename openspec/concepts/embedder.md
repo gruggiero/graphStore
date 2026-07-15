@@ -25,18 +25,20 @@ operational principle
 | Element | Code |
 |---|---|
 | algebra | `Embedder` (`modules/domain/src/main/scala/io/gruggiero/graphstore/domain/algebra/GraphStore.scala`) |
-| action `embed` | `OpenAIEmbedder.embed` (`modules/embedder/src/main/scala/io/gruggiero/graphstore/embedder/OpenAIEmbedder.scala`) — stub (`???`) |
-| action `embedBatch` | `OpenAIEmbedder.embedBatch` (same file) — stub (`???`) |
-| action `dimension` | `OpenAIEmbedder.dimension` (same file) — returns `1536` |
-| state `cache` | `EmbeddingCache` (`modules/embedder/src/main/scala/io/gruggiero/graphstore/embedder/EmbeddingCache.scala`) |
+| action `embed` | `OpenAIEmbedder.embed` (`modules/embedder/src/main/scala/io/gruggiero/graphstore/embedder/OpenAIEmbedder.scala`) — implemented via http4s POST to OpenAI API |
+| action `embedBatch` | `OpenAIEmbedder.embedBatch` (same file) — implemented; validates batch count |
+| action `dimension` | `OpenAIEmbedder.dimension` (same file) — returns configured `dim` from constructor |
+| state `cache` | `EmbeddingCache` (`modules/embedder/src/main/scala/io/gruggiero/graphstore/embedder/EmbeddingCache.scala`) — wired via `OpenAIEmbedder.withCache`/`cached` |
 | action `getOrElseEmbed` (cache) | `EmbeddingCache.getOrElseEmbed` (same file) |
+| error ADT | `EmbeddingError` (`modules/embedder/src/main/scala/io/gruggiero/graphstore/embedder/EmbeddingError.scala`) — `ApiFailure`, `DecodeFailure`, `DimensionMismatch`, `BatchSizeMismatch`, `EmptyBatch` |
+| ADK4S bridge | `Adk4sEmbedderBridge` (same file as `OpenAIEmbedder`) — converts `Vector[Double]` to `EmbeddingVector` (`Vector[Float]`) with dimension validation |
 | runtime host | `modules/embedder` module |
 
 ## Value domains
 
 | Domain | Values / source | Confirmed |
 |---|---|---|
-| Embedding dimension | `1536` — hardcoded in `OpenAIEmbedder.dimension` | 2026-07-14 (from source) — MUST-CONFIRM: actual dimension depends on the model configured via `EmbedderConfig.dimension` |
+| Embedding dimension | Configured via constructor parameter `dim` (from `EmbedderConfig.dimension`) | 2026-07-15 (from implementation) |
 
 ## Synchronizations
 
@@ -73,12 +75,13 @@ impl: `HybridSearch.hybridSearch` — stub, not yet implemented.
 
 ## Deviations from the pattern
 
-- `OpenAIEmbedder` is entirely stubbed (`???`) — no HTTP client, no API call.
-- The `EmbeddingCache` exists and is functional but is NOT wired into
-  `EpisodeProcessor` or `HybridSearch`. It is an unused component.
-- The doc suggests routing through ADK4S's `Embedder[F]` (which returns
-  `Vector[Double]`) but GraphStore's domain `Embedder[F]` uses
-  `EmbeddingVector` (= `Vector[Float]`) — a bridge is needed but not
-  implemented.
-- `dimension` is hardcoded to `1536` and does not read from
-  `EmbedderConfig.dimension`.
+- `OpenAIEmbedder` is now fully implemented — sends HTTP POST to OpenAI
+  embeddings API via http4s, parses JSON response, validates dimension.
+- The `EmbeddingCache` is wired into `OpenAIEmbedder` via `withCache`/`cached`
+  companion methods. It is NOT yet wired into `EpisodeProcessor` or
+  `HybridSearch` — those specs will handle their own wiring.
+- The ADK4S bridge (`Adk4sEmbedderBridge`) is implemented — converts
+  `Vector[Double]` to `EmbeddingVector` (`Vector[Float]`) with dimension
+  validation.
+- `dimension` is now configurable via the constructor parameter `dim`
+  (sourced from `EmbedderConfig.dimension` at the call site).

@@ -17,6 +17,7 @@ object Dependencies {
 
   object Circe {
     val core = "io.circe" %% "circe-core" % "0.14.10"
+    val jawn = "io.circe" %% "circe-jawn" % "0.14.10"
   }
 
   object Refined {
@@ -32,6 +33,7 @@ object Dependencies {
     val emberClient = "org.http4s" %% "http4s-ember-client" % "0.23.28"
     val emberServer = "org.http4s" %% "http4s-ember-server" % "0.23.28"
     val dsl         = "org.http4s" %% "http4s-dsl"          % "0.23.28"
+    val circe       = "org.http4s" %% "http4s-circe"        % "0.23.28"
   }
 
   object Neotypes {

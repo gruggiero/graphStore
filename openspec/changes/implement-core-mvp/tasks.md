@@ -14,15 +14,15 @@
 
 ## 2. openai-embedder
 
-- [ ] Step 1 — typed contract: `OpenAIEmbedder` constructor, `EmbeddingError` ADT, `Embedder[F]` impl (compiles in `modules/embedder/src/test/scala`, human gate)
-- [ ] Step 2 — test oracle: `OpenAIEmbedderTest`, `OpenAIEmbedderBatchTest`, `EmbeddingCacheTest`, `Adk4sEmbedderBridgeTest` + 2 Hedgehog properties (human gate)
-- [ ] Step 3 — implementation: `OpenAIEmbedder.embed`, `embedBatch`, and error handling via http4s
-- [ ] Ring 0: `sbt embedder/compile` and `sbt embedder/Test/compile` pass
-- [ ] Ring 1: `sbt "scalafix --check"` and `sbt scalafmtCheckAll` pass
-- [ ] Ring 3: `sbt embedder/test` passes
-- [ ] Ring 5: Stryker4s on `modules/embedder/src/main/scala/io/gruggiero/graphstore/embedder/OpenAIEmbedder.scala` reaches threshold
-- [ ] Ring 8: Adversarial review of HTTP error paths and dimension checks
-- [ ] Concept-delta check + update `concept-inventory.md` + checkpoint
+- [x] Step 1 — typed contract: `OpenAIEmbedder` constructor, `EmbeddingError` ADT, `Embedder[F]` impl (compiles in `modules/embedder/src/test/scala`, human gate)
+- [x] Step 2 — test oracle: `OpenAIEmbedderTest`, `OpenAIEmbedderBatchTest`, `EmbeddingCacheTest`, `Adk4sEmbedderBridgeTest` + 2 Hedgehog properties (human gate)
+- [x] Step 3 — implementation: `OpenAIEmbedder.embed`, `embedBatch`, `EmbeddingError`, `Adk4sEmbedderBridge`, and error handling via http4s
+- [x] Ring 0: `sbt embedder/compile` and `sbt embedder/Test/compile` pass
+- [x] Ring 1: `sbt "scalafix --check"` and `sbt scalafmtCheckAll` pass
+- [x] Ring 3: `sbt embedder/test` passes (39 tests, 0 failures)
+- [x] Ring 5: Stryker4s on `modules/embedder/src/main/scala/io/gruggiero/graphstore/embedder/OpenAIEmbedder.scala` reaches threshold (100% mutation score, 31 mutants)
+- [x] Ring 8: Adversarial review of HTTP error paths and dimension checks (fixed silent DecodeFailure swallowing in parseEmbeddings; added dimension validation to Adk4sEmbedderBridge)
+- [x] Concept-delta check + update `concept-inventory.md` + checkpoint
 
 ## 3. hybrid-search
 

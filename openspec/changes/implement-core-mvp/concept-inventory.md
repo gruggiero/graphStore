@@ -42,6 +42,7 @@ are implemented during the apply phase.
 | `Direction` | enum | `Incoming`, `Outgoing`, `Both` | `io.gruggiero.graphstore.domain.algebra` | initial scaffold |
 | `EntityResolutionStrategy` | enum | `Lexical`, `Vector` | `io.gruggiero.graphstore.config` | initial scaffold |
 | `ConfigError` | sealed trait (extends `Exception`) | `Missing(key: String)`, `Invalid(key: String, value: String, reason: String)` | `io.gruggiero.graphstore.config` | config-loading spec |
+| `EmbeddingError` | sealed trait (extends `Exception`) | `ApiFailure(status: Int, body: String)`, `DecodeFailure(body: String, reason: String)`, `DimensionMismatch(expected: Int, actual: Int)`, `BatchSizeMismatch(expected: Int, actual: Int)`, `EmptyBatch` (case object) | `io.gruggiero.graphstore.embedder` | openai-embedder spec |
 
 ## Case Classes (Domain Value Objects)
 
@@ -115,8 +116,9 @@ are implemented during the apply phase.
 | `InMemoryGraphStore` | `GraphStore[F]` impl | `Ref`-backed test double | `io.gruggiero.graphstore.neo4j.testkit` | initial scaffold |
 | `Neo4jGraphStoreImpl` | `GraphStore[F]` impl | neotypes-backed; all methods stubbed | `io.gruggiero.graphstore.neo4j` | initial scaffold |
 | `Neo4jGraphStore` | object | `resource` builder; currently stubbed | `io.gruggiero.graphstore.neo4j` | initial scaffold |
-| `OpenAIEmbedder` | `Embedder[F]` impl | http4s embedding client; currently stubbed | `io.gruggiero.graphstore.embedder` | initial scaffold |
-| `EmbeddingCache` | cache | `Ref`-backed embedding memoization | `io.gruggiero.graphstore.embedder` | initial scaffold |
+| `OpenAIEmbedder` | `Embedder[F]` impl | http4s embedding client; implemented with `embed`/`embedBatch` via POST to OpenAI API, dimension validation, `EmbeddingError` error handling | `io.gruggiero.graphstore.embedder` | openai-embedder spec |
+| `EmbeddingCache` | cache | `Ref`-backed embedding memoization; wired into `OpenAIEmbedder` via `withCache`/`cached` companion methods | `io.gruggiero.graphstore.embedder` | openai-embedder spec |
+| `Adk4sEmbedderBridge` | `Embedder[F]` impl | Bridges ADK4S `Embedder[F]` (Vector[Double]) to GraphStore `Embedder[F]` (EmbeddingVector/Vector[Float]) with dimension validation | `io.gruggiero.graphstore.embedder` | openai-embedder spec |
 | `HybridSearch` | search | Lucene + semantic fusion; currently stubbed | `io.gruggiero.graphstore.search` | initial scaffold |
 | `TemporalInvalidation` | invalidation | Closes exclusive-relationship validity on conflicts | `io.gruggiero.graphstore.temporal` | initial scaffold |
 | `EpisodeProcessor` | pipeline | extraction → embed → invalidation → persist | `io.gruggiero.graphstore.episode` | initial scaffold |
@@ -160,7 +162,7 @@ to this inventory during the apply phase:
 | Concept | Kind | Expected Package | Spec |
 |---------|------|------------------|------|
 | `Neo4jRuntimeError` | sealed trait | `io.gruggiero.graphstore.neo4j` | `neo4j-store` |
-| `EmbeddingError` | sealed trait | `io.gruggiero.graphstore.embedder` | `openai-embedder` |
+| ~~`EmbeddingError`~~ | ~~sealed trait~~ | ~~`io.gruggiero.graphstore.embedder`~~ | ~~`openai-embedder`~~ — **DONE** (moved to Sealed Traits table above) |
 | `SearchFusionError` | sealed trait | `io.gruggiero.graphstore.search` | `hybrid-search` |
 | ~~`ConfigError`~~ | ~~sealed trait~~ | ~~`io.gruggiero.graphstore.config`~~ | ~~`config-loading`~~ — **DONE** (moved to Sealed Traits table above) |
 | Test generators for `Node`, `TemporalEdge`, `Episode`, `Relationship` | `Gen[_]` | `modules/*/src/test/scala/...` | all specs |
@@ -185,11 +187,11 @@ verified against the actual source tree.
 
 **Unregistered actions / syncs / state components**:
 - `Neo4jGraphStoreImpl` — all 11 methods are stubbed (`???`); the registry records this as a deviation in `graph-store.md`. The `neo4j-store` spec will fill these.
-- `OpenAIEmbedder` — `embed` and `embedBatch` are stubbed; the registry records this in `embedder.md`. The `openai-embedder` spec will fill these.
+- `OpenAIEmbedder` — `embed` and `embedBatch` are now implemented; `EmbeddingCache` is wired via `withCache`/`cached` companion methods; `Adk4sEmbedderBridge` provides the Double→Float bridge. The `openai-embedder` spec is complete.
 - `HybridSearch.hybridSearch` — stubbed; the registry records this in `hybrid-search.md`. The `hybrid-search` spec will fill this.
 - `Telemetry.resource` — stubbed; the registry records this in `telemetry.md`. The `telemetry` spec will fill this.
 - `GraphStoreServiceImpl` — does not yet extend the generated `GraphStoreService` trait; the registry records this in `graph-store-api.md`. The `api-service` spec will fill this.
-- `EmbeddingCache` — exists and is functional but is NOT wired into `EpisodeProcessor` or `HybridSearch`. The `openai-embedder` spec will wire it.
+- `EmbeddingCache` — now wired into `OpenAIEmbedder` via `withCache`/`cached` companion methods. Not yet wired into `EpisodeProcessor` or `HybridSearch` (will be done by those specs).
 - `EpisodeResult.errors` — always `Nil` (no error completion case in the pipeline). Not addressed by this change's specs.
 
 **Concepts this change will alter** (requires REGISTRY UPDATE in apply Step 12):
