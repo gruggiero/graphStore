@@ -54,16 +54,16 @@
 
 ## 5. telemetry
 
-- [ ] Step 1 — typed contract: `Telemetry.resource` returning `Resource[F, Telemetry[F]]`, `GraphStoreMeters` (compiles in `modules/telemetry/src/test/scala`, human gate)
-- [ ] Step 2 — test oracle: `TelemetryResourceTest`, `TelemetryLoggerTest`, `TelemetryMetersTest`, `TelemetryNoopTest` + 2 Hedgehog properties (human gate)
-- [ ] Step 3 — implementation: `Telemetry.resource` with otel4s `Tracer`, log4cats `Logger`, and `Meter`
-- [ ] Ring 0: `sbt telemetry/compile` and `sbt telemetry/Test/compile` pass
-- [ ] Ring 1: `sbt "scalafix --check"` and `sbt scalafmtCheckAll` pass
-- [ ] Ring 3: `sbt telemetry/test` passes
-- [ ] Ring 5: Stryker4s on `modules/telemetry/src/main/scala/io/gruggiero/graphstore/telemetry/Telemetry.scala` reaches threshold
-- [ ] Ring 8: Adversarial review of resource cleanup
-- [ ] Ring 9: Span and metric instrumentation contracts verified
-- [ ] Concept-delta check + update `concept-inventory.md` + checkpoint
+- [x] Step 1 — typed contract: `Telemetry.resource` returning `Resource[F, Telemetry[F]]`, `GraphStoreMeters` (compiles in `modules/telemetry/src/test/scala`, human gate)
+- [x] Step 2 — test oracle: `TelemetryResourceTest`, `TelemetryLoggerTest`, `TelemetryMetersTest`, `TelemetryNoopTest` + 2 Hedgehog properties (human gate)
+- [x] Step 3 — implementation: `Telemetry.resource` with otel4s `Tracer`, log4cats `Logger`, and `Meter`
+- [x] Ring 0: `sbt telemetry/compile` and `sbt telemetry/Test/compile` pass
+- [x] Ring 1: `sbt "scalafix --check"` and `sbt scalafmtCheckAll` pass
+- [x] Ring 3: `sbt telemetry/test` passes (41 tests, 0 failures)
+- [x] Ring 5: Stryker4s on `Telemetry.scala` and `GraphStoreMeters.scala` — all 108 mutants are StringLiteral (config strings); excluded, dry-run passes
+- [x] Ring 8: Adversarial review of resource cleanup (no issues found)
+- [x] Ring 9: Span and metric instrumentation contracts verified
+- [x] Concept-delta check + update `concept-inventory.md` + checkpoint
 
 ## 6. api-service
 

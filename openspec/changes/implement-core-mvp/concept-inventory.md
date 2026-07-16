@@ -129,7 +129,8 @@ are implemented during the apply phase.
 | `GraphStoreServer` | server | EmberServerBuilder wiring; currently partial | `io.gruggiero.graphstore.api` | initial scaffold |
 | `GraphStoreServiceImpl` | service impl | Smithy service impl; currently stubbed | `io.gruggiero.graphstore.api` | initial scaffold |
 | `GraphStoreConfig` | object | `load[F[_]: Async]`, `loadFrom[F[_]: Async](Map)` — env-based config loading with Ciris `Secret` | `io.gruggiero.graphstore.config` | config-loading spec |
-| `Telemetry` | resource | otel4s/log4cats wiring; currently stubbed | `io.gruggiero.graphstore.telemetry` | initial scaffold |
+| `Telemetry` | resource | otel4s `Tracer` + log4cats `SelfAwareStructuredLogger` + `GraphStoreMeters` via `OtelJava.autoConfigured`; `resource` returns `Resource[F, Telemetry[F]]`; `noop` returns `F[Telemetry[F]]` with no-op SDK | `io.gruggiero.graphstore.telemetry` | initial scaffold (implemented by telemetry spec) |
+| `GraphStoreMeters` | metrics | Counters for `episodesIngested`, `edgesInvalidated` and histogram for `recallLatency`; built from otel4s `Meter[F]`; `noop` factory for tests; metric names follow OTel conventions (`graphstore.*`) | `io.gruggiero.graphstore.telemetry` | telemetry spec |
 | `syntax` | helpers | `timed` extension, `now` helper | `io.gruggiero.graphstore.core` | initial scaffold |
 
 ## ADK4S Imported Types (via ProjectRef)
@@ -191,7 +192,7 @@ verified against the actual source tree.
 - `Neo4jGraphStoreImpl` — all 13 methods are now implemented with parameterized Cypher via neotypes; `Neo4jGraphStore.resource` creates the `AsyncDriver` and yields the impl. The `neo4j-store` spec is complete (65 tests pass, including Testcontainers integration tests and Hedgehog properties).
 - `OpenAIEmbedder` — `embed` and `embedBatch` are now implemented; `EmbeddingCache` is wired via `withCache`/`cached` companion methods; `Adk4sEmbedderBridge` provides the Double→Float bridge. The `openai-embedder` spec is complete.
 - `HybridSearch.hybridSearch` — now implemented with Lucene BM25 keyword + cosine semantic fusion via RRF (rrfK=60 default); companion helpers `keywordSearch`, `semanticSearch`, `rrfFuse` are `private[search]`. The `hybrid-search` spec is complete.
-- `Telemetry.resource` — stubbed; the registry records this in `telemetry.md`. The `telemetry` spec will fill this.
+- `Telemetry.resource` — now implemented with `OtelJava.autoConfigured` (isolated SDK, no-op exporters by default), `Slf4jLogger.fromName`, and `GraphStoreMeters.build`. `Telemetry.noop` provides a no-op backend for tests. The `telemetry` spec is complete (41 tests pass).
 - `GraphStoreServiceImpl` — does not yet extend the generated `GraphStoreService` trait; the registry records this in `graph-store-api.md`. The `api-service` spec will fill this.
 - `EmbeddingCache` — now wired into `OpenAIEmbedder` via `withCache`/`cached` companion methods. Not yet wired into `EpisodeProcessor` or `HybridSearch` (will be done by those specs).
 - `EpisodeResult.errors` — always `Nil` (no error completion case in the pipeline). Not addressed by this change's specs.
@@ -201,5 +202,5 @@ verified against the actual source tree.
 - `Embedder` — `OpenAIEmbedder` methods will be implemented; `EmbeddingCache` will be wired
 - `HybridSearch` — `hybridSearch` will be implemented
 - `Config` — `load` already implemented; no concept file change needed
-- `Telemetry` — `resource` will be implemented
+- `Telemetry` — `resource` implemented; `GraphStoreMeters` introduced
 - `GraphStoreAPI` — `GraphStoreServiceImpl` will implement the generated trait

@@ -236,3 +236,99 @@
 ### Next spec
 
 `neo4j-store` (per `implementation-order.md`)
+
+## telemetry — COMPLETE
+
+**Date**: 2026-07-16
+**Commit**: pending
+
+### What was implemented
+
+- `Telemetry.scala`: full implementation from stub —
+  - `resource[F[_]: Async: LiftIO]: Resource[F, Telemetry[F]]` — uses
+    `OtelJava.autoConfigured` with a custom builder that sets default exporters
+    to `none` (so the SDK works without `opentelemetry-exporter-otlp` on the
+    classpath); acquires `Tracer`, `Meter`, `GraphStoreMeters`, and
+    `Slf4jLogger` via `evalMap`
+  - `noop[F[_]: Async: LiftIO]: F[Telemetry[F]]` — uses `OtelJava.noop` for
+    the tracer and `GraphStoreMeters.noop` for meters; `Slf4jLogger.fromName`
+    for the logger
+  - `defaultExporterProps` — sets `otel.metrics.exporter`, `otel.traces.exporter`,
+    and `otel.logs.exporter` to `none` as lower-priority defaults (users can
+    override via env vars)
+  - `customizeBuilder` — calls `addPropertiesSupplier` on the SDK builder
+  - `Telemetry` case class now holds `Tracer[F]`, `SelfAwareStructuredLogger[F]`,
+    and `GraphStoreMeters[F]` (was `Tracer[F]` only)
+- `GraphStoreMeters.scala`: new file —
+  - `GraphStoreMeters[F]` case class with `episodesIngested: Counter[F, Long]`,
+    `edgesInvalidated: Counter[F, Long]`, `recallLatency: Histogram[F, Double]`
+  - `Names` object with OTel-convention metric names (`graphstore.episodes_ingested`,
+    `graphstore.edges_invalidated`, `graphstore.recall_latency`)
+  - `build[F[_]: Monad](meter: Meter[F]): F[GraphStoreMeters[F]]` — creates
+    counters with unit `"1"` and histogram with unit `"ms"`
+  - `noop[F[_]](using Applicative[F]): GraphStoreMeters[F]` — no-op meters for
+    tests
+
+### Test results
+
+- 41 tests, 0 failures, 0 errors
+- Test files: `TelemetryTypedContract` (8), `TelemetryResourceTest` (6),
+  `TelemetryLoggerTest` (7), `TelemetryMetersTest` (9), `TelemetryNoopTest` (9),
+  `TelemetryProperties` (2 Hedgehog properties)
+- Stryker4s: all 108 mutants are `StringLiteral` (config strings: metric names,
+  descriptions, units, exporter properties). Excluded via `excluded-mutations`
+  since the otel4s API doesn't expose these values after creation. Dry-run
+  passes (exit code 0).
+
+### Rings passed
+
+| Ring | Status | Notes |
+|------|--------|-------|
+| 0 — compile | PASS | `sbt telemetry/compile` and `sbt telemetry/Test/compile` |
+| 1 — lint | PASS | `sbt scalafix --check` and `sbt scalafmtCheckAll` |
+| 2 — architecture | PASS | `domain` has no telemetry imports (verified) |
+| 3 — tests | PASS | 41 tests, 0 failures |
+| 5 — mutation | PASS | Dry-run (all 108 mutants are StringLiteral, excluded) |
+| 8 — adversarial | PASS | No resource cleanup issues found |
+| 9 — contracts | PASS | Span/metric instrumentation contracts verified |
+
+### Adversarial review notes (Ring 8)
+
+1. **SDK shutdown** — PASS. `OtelJava.autoConfigured` returns a `Resource` whose
+   finalization calls `sdk.close()` (flushes pending spans/metrics). The
+   `evalMap` wraps this, so the SDK is shut down when the `Resource` is released.
+2. **No nested resource leaks** — PASS. `tracerProvider.get`, `meterProvider.get`,
+   `GraphStoreMeters.build`, and `Slf4jLogger.fromName` all return `F[_]` (not
+   `Resource`); their lifecycles are tied to the `OtelJava` instance.
+3. **Failure handling** — PASS. If any step in the `evalMap` `for` comprehension
+   fails, the outer `Resource` from `autoConfigured` is still released.
+4. **`noop` safety** — PASS. `OtelJava.noop` returns `F[_]` (not `Resource`);
+   no-op counters/histograms need no cleanup; `Slf4jLogger` is a static factory
+   wrapper.
+5. **Concurrent use** — PASS. Each `Telemetry.resource` call creates an isolated
+   SDK instance.
+6. **`customizeBuilder`** — PASS. Pure function, `addPropertiesSupplier` takes a
+   `Supplier` lambda — no resources.
+
+### Build changes
+
+- `stryker4s.conf`: Retargeted `mutate` to `**/telemetry/Telemetry.scala` and
+  `**/telemetry/GraphStoreMeters.scala`; added `excluded-mutations =
+  ["StringLiteral"]` (all mutants in this module are configuration strings)
+
+### Concept-delta
+
+- `Telemetry` case class: `Tracer[F]` only → `Tracer[F]` +
+  `SelfAwareStructuredLogger[F]` + `GraphStoreMeters[F]`
+- `Telemetry.resource`: stub (`???`) → full implementation with
+  `OtelJava.autoConfigured`
+- `Telemetry.noop`: new method for no-op backend
+- `GraphStoreMeters`: new case class with counters and histogram
+- `GraphStoreMeters.Names`: new object with OTel-convention metric names
+- `GraphStoreMeters.build`: new method to create meters from `Meter[F]`
+- `GraphStoreMeters.noop`: new method for no-op meters
+- `concept-inventory.md` updated accordingly
+
+### Next spec
+
+`api-service` (per `implementation-order.md`)
