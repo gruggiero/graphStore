@@ -44,6 +44,7 @@ are implemented during the apply phase.
 | `ConfigError` | sealed trait (extends `Exception`) | `Missing(key: String)`, `Invalid(key: String, value: String, reason: String)` | `io.gruggiero.graphstore.config` | config-loading spec |
 | `EmbeddingError` | sealed trait (extends `Exception`) | `ApiFailure(status: Int, body: String)`, `DecodeFailure(body: String, reason: String)`, `DimensionMismatch(expected: Int, actual: Int)`, `BatchSizeMismatch(expected: Int, actual: Int)`, `EmptyBatch` (case object) | `io.gruggiero.graphstore.embedder` | openai-embedder spec |
 | `SearchFusionError` | sealed trait (extends `Exception`) | `InvalidK(k: Int)`, `InvalidQuery(query: String, reason: String)`, `EmbeddingFailure(cause: Throwable)` | `io.gruggiero.graphstore.search` | hybrid-search spec |
+| `Neo4jRuntimeError` | sealed trait (extends `Exception`) | `ConnectionFailed(uri: String, cause: Option[Throwable])`, `ConstraintViolation(detail: String)`, `NotFound(entity: String)`, `CypherError(query: String, cause: Throwable)` | `io.gruggiero.graphstore.neo4j` | neo4j-store spec |
 
 ## Case Classes (Domain Value Objects)
 
@@ -115,8 +116,8 @@ are implemented during the apply phase.
 | Resource / Class | Type | Purpose | Package | Introduced By |
 |------------------|------|---------|---------|---------------|
 | `InMemoryGraphStore` | `GraphStore[F]` impl | `Ref`-backed test double | `io.gruggiero.graphstore.neo4j.testkit` | initial scaffold |
-| `Neo4jGraphStoreImpl` | `GraphStore[F]` impl | neotypes-backed; all methods stubbed | `io.gruggiero.graphstore.neo4j` | initial scaffold |
-| `Neo4jGraphStore` | object | `resource` builder; currently stubbed | `io.gruggiero.graphstore.neo4j` | initial scaffold |
+| `Neo4jGraphStoreImpl` | `GraphStore[F]` impl | neotypes-backed; all 13 methods implemented with parameterized Cypher; bi-temporal predicate `valid_from <= $t AND (valid_to IS NULL OR valid_to > $t) AND expired_at IS NULL`; `Instant` stored as epoch-millis; `Map` properties JSON-encoded | `io.gruggiero.graphstore.neo4j` | initial scaffold (implemented by neo4j-store spec) |
+| `Neo4jGraphStore` | object | `resource[F[_]: Async]` builder — creates `AsyncDriver` from `Neo4jConfig` and yields `Neo4jGraphStoreImpl` | `io.gruggiero.graphstore.neo4j` | initial scaffold (implemented by neo4j-store spec) |
 | `OpenAIEmbedder` | `Embedder[F]` impl | http4s embedding client; implemented with `embed`/`embedBatch` via POST to OpenAI API, dimension validation, `EmbeddingError` error handling | `io.gruggiero.graphstore.embedder` | openai-embedder spec |
 | `EmbeddingCache` | cache | `Ref`-backed embedding memoization; wired into `OpenAIEmbedder` via `withCache`/`cached` companion methods | `io.gruggiero.graphstore.embedder` | openai-embedder spec |
 | `Adk4sEmbedderBridge` | `Embedder[F]` impl | Bridges ADK4S `Embedder[F]` (Vector[Double]) to GraphStore `Embedder[F]` (EmbeddingVector/Vector[Float]) with dimension validation | `io.gruggiero.graphstore.embedder` | openai-embedder spec |
@@ -162,7 +163,7 @@ to this inventory during the apply phase:
 
 | Concept | Kind | Expected Package | Spec |
 |---------|------|------------------|------|
-| `Neo4jRuntimeError` | sealed trait | `io.gruggiero.graphstore.neo4j` | `neo4j-store` |
+| ~~`Neo4jRuntimeError`~~ | ~~sealed trait~~ | ~~`io.gruggiero.graphstore.neo4j`~~ | ~~`neo4j-store`~~ — **DONE** (see Sealed Traits table above) |
 | ~~`EmbeddingError`~~ | ~~sealed trait~~ | ~~`io.gruggiero.graphstore.embedder`~~ | ~~`openai-embedder`~~ — **DONE** (moved to Sealed Traits table above) |
 | `SearchFusionError` | sealed trait | `io.gruggiero.graphstore.search` | `hybrid-search` |
 | ~~`ConfigError`~~ | ~~sealed trait~~ | ~~`io.gruggiero.graphstore.config`~~ | ~~`config-loading`~~ — **DONE** (moved to Sealed Traits table above) |
@@ -187,7 +188,7 @@ verified against the actual source tree.
 **Stale implementation-map rows**: none
 
 **Unregistered actions / syncs / state components**:
-- `Neo4jGraphStoreImpl` — all 11 methods are stubbed (`???`); the registry records this as a deviation in `graph-store.md`. The `neo4j-store` spec will fill these.
+- `Neo4jGraphStoreImpl` — all 13 methods are now implemented with parameterized Cypher via neotypes; `Neo4jGraphStore.resource` creates the `AsyncDriver` and yields the impl. The `neo4j-store` spec is complete (65 tests pass, including Testcontainers integration tests and Hedgehog properties).
 - `OpenAIEmbedder` — `embed` and `embedBatch` are now implemented; `EmbeddingCache` is wired via `withCache`/`cached` companion methods; `Adk4sEmbedderBridge` provides the Double→Float bridge. The `openai-embedder` spec is complete.
 - `HybridSearch.hybridSearch` — now implemented with Lucene BM25 keyword + cosine semantic fusion via RRF (rrfK=60 default); companion helpers `keywordSearch`, `semanticSearch`, `rrfFuse` are `private[search]`. The `hybrid-search` spec is complete.
 - `Telemetry.resource` — stubbed; the registry records this in `telemetry.md`. The `telemetry` spec will fill this.
@@ -196,7 +197,7 @@ verified against the actual source tree.
 - `EpisodeResult.errors` — always `Nil` (no error completion case in the pipeline). Not addressed by this change's specs.
 
 **Concepts this change will alter** (requires REGISTRY UPDATE in apply Step 12):
-- `GraphStore` — `Neo4jGraphStoreImpl` methods will be implemented (actions move from stub to real)
+- `GraphStore` — `Neo4jGraphStoreImpl` methods are now implemented (actions moved from stub to real); `Neo4jGraphStore.resource` creates `AsyncDriver` and yields impl
 - `Embedder` — `OpenAIEmbedder` methods will be implemented; `EmbeddingCache` will be wired
 - `HybridSearch` — `hybridSearch` will be implemented
 - `Config` — `load` already implemented; no concept file change needed

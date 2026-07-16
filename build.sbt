@@ -65,7 +65,8 @@ lazy val domain = project.in(file("modules/domain"))
 
 lazy val neo4j = project.in(file("modules/neo4j")).dependsOn(domain)
   .settings(name := "graphstore-neo4j",
-    libraryDependencies ++= Seq(Cats.effect, Ciris.core, Neotypes.core, Neotypes.catsEffect,
+    libraryDependencies ++= Seq(Cats.effect, Ciris.core, Circe.core, Circe.jawn,
+      Neotypes.core, Neotypes.catsEffect,
       Neotypes.generic, Neo4j.javaDriver,
       Testcontainers.neo4j % Test) ++ testDeps)
 

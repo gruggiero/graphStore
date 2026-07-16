@@ -46,7 +46,9 @@ final class InMemoryGraphStore[F[_]: Sync](ref: Ref[F, InMemoryGraphStore.State]
 
   def edgesAt(id: NodeId, at: Instant): F[List[TemporalEdge]] =
     ref.get.map(
-      _.edges.values.toList.filter(e => (e.sourceId == id || e.targetId == id) && e.isValidAt(at))
+      _.edges.values.toList
+        .filter(e => (e.sourceId == id || e.targetId == id) && e.isValidAt(at))
+        .sortBy(_.validFrom)
     )
 
   def listNodes(validAt: Option[Instant]): F[List[Node]] =
@@ -60,9 +62,11 @@ final class InMemoryGraphStore[F[_]: Sync](ref: Ref[F, InMemoryGraphStore.State]
       threshold: Double
   ): F[List[(Node, Double)]] =
     // Trivial lexical similarity: 1.0 on exact name match, else 0.0.
+    // Filter by entityType label (R6: "whose entityType label matches").
     ref.get.map(_.nodes.values.toList.flatMap { n =>
+      val typeMatches = n.labels.contains(entityType)
       val score = if n.labels.contains(name) then 1.0 else 0.0
-      Option.when(score >= threshold)((n, score))
+      Option.when(typeMatches && score >= threshold)((n, score))
     })
 
   def neighbors(id: NodeId, relType: Option[String], dir: Direction): F[List[Node]] =
@@ -74,23 +78,24 @@ final class InMemoryGraphStore[F[_]: Sync](ref: Ref[F, InMemoryGraphStore.State]
             case Direction.Outgoing => e.sourceId == id
             case Direction.Incoming => e.targetId == id
             case Direction.Both     => e.sourceId == id || e.targetId == id
-          matchesType && matchesDir
+          matchesType && matchesDir && e.expiredAt.isEmpty
         }
         .map(e => if e.sourceId == id then e.targetId else e.sourceId)
+        .distinct
       ids.flatMap(st.nodes.get)
     }
 
   def shortestPath(from: NodeId, to: NodeId, maxHops: Int): F[Option[Int]] =
     ref.get.map { st =>
-      // BFS over the in-memory adjacency.
+      // BFS over the in-memory adjacency (non-expired edges only).
       def bfs(frontier: Set[NodeId], seen: Set[NodeId], hops: Int): Option[Int] =
         if frontier.contains(to) then Some(hops)
         else if hops >= maxHops then None
         else
           val next = frontier.flatMap { n =>
             st.edges.values.toList.collect {
-              case e if e.sourceId == n => e.targetId
-              case e if e.targetId == n => e.sourceId
+              case e if e.expiredAt.isEmpty && e.sourceId == n => e.targetId
+              case e if e.expiredAt.isEmpty && e.targetId == n => e.sourceId
             }
           } -- seen -- frontier
           if next.isEmpty then None else bfs(next, seen ++ frontier, hops + 1)
