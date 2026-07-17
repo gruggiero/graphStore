@@ -94,6 +94,9 @@ lazy val episode = project.in(file("modules/episode"))
   .dependsOn(domain, embedder, temporal, neo4j, search,
              adk4sCore, adk4sStructuredLlm, adk4sMemoryApi,
              adk4sMemoryTestkit % "test->compile")
+  // InMemoryGraphStore testkit lives in neo4j Test scope; episode tests use it
+  // for AgentMemoryLaws conformance testing.
+  .dependsOn(neo4j % "test->test")
   .enablePlugins(Smithy4sCodegenPlugin)
   .settings(name := "graphstore-episode",
     Compile / smithy4sInputDirs :=

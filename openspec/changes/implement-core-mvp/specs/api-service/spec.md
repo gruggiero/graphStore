@@ -146,13 +146,13 @@ Generator strategy: `genInvalidProcessEpisodeInput` generates empty content or m
 
 - [x] Ring 0: `sbt api/compile`, `sbt api/Test/compile` (smithy4s codegen)
 - [x] Ring 1: `sbt "scalafix --check"`, `sbt scalafmtCheckAll`
-- [ ] Ring 2: Architecture review — `api` is application edge; `domain` must not import http4s/smithy
+- [x] Ring 2: Architecture review — `api` is application edge; `domain` must not import http4s/smithy (verified: `domain` imports only `java.time`/`java.util.UUID`)
 - [x] Ring 3: Service tests with stub `GraphStoreMemory`
 - [x] Ring 4: Smithy DTO round-trips
 - [x] Ring 5: Stryker4s on `GraphStoreServiceImpl`
 - [ ] Ring 6: Not applicable
 - [ ] Ring 7: Not applicable
-- [x] Ring 8: Adversarial review of validation short-circuit and error mapping
+- [x] Ring 8: Adversarial review of validation short-circuit and error mapping (v1: 4 findings FIXED; v2: V2-1/V2-2 FIXED, V2-3 low-severity open, V2-4–V2-7 informational)
 - [ ] Ring 9: Not applicable (server spans deferred to v0.2)
 
 ## Implementation Anchors

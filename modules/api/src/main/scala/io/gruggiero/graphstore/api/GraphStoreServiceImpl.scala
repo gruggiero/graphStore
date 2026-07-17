@@ -54,6 +54,10 @@ final class GraphStoreServiceImpl[F[_]: Async](
         .remember(episode)
         .map { outcome =>
           ProcessEpisodeOutput(
+            // Smithy marks episodeId as @required, so we can't return None.
+            // GraphStoreMemory always populates episodeId; this fallback is
+            // synthetic and only hit for backends that don't assign IDs.
+            // Making episodeId optional is deferred to v0.2 (V2-3).
             episodeId = outcome.episodeId.getOrElse(EpisodeId.generate().value),
             entitiesExtracted = outcome.entitiesExtracted,
             relationshipsCreated = outcome.relationshipsCreated,

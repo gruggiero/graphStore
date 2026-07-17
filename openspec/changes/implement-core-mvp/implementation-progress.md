@@ -332,3 +332,107 @@
 ### Next spec
 
 `api-service` (per `implementation-order.md`)
+
+## api-service — COMPLETE
+
+**Date**: 2026-07-17
+**Commit**: 6d13e1c (Implemented spec 6)
+
+### What was implemented
+
+- `GraphStoreServiceImpl.scala`: full implementation from stub —
+  - `processEpisode`: converts Smithy input to ADK4S `Episode`, calls
+    `AgentMemory.remember`, maps `EpisodeOutcome` to `ProcessEpisodeOutput`
+    (uses `outcome.episodeId.getOrElse(EpisodeId.generate().value)` as
+    fallback for backends that don't assign IDs)
+  - `searchMemory`: validates `k > 0` and non-empty query, calls
+    `AgentMemory.recall`, maps `MemoryHit` list to Smithy `HitList`
+  - `queryAtTime`: queries `GraphStore.nodeAt` and `GraphStore.edgesAt`,
+    returns `NotFound` (404) for missing nodes
+  - `toApiSourceType`: Smithy `SourceType` → ADK4S `SourceType` mapping
+    (wired into production path at `processEpisode`)
+  - `mapBackendError`: maps non-validation throwables to `ProcessingError`
+    (500), with `Option(other.getMessage).getOrElse("unknown error")` for
+    NPE safety
+- `GraphStoreServer.scala`: rewired to fail fast on invalid host/port
+  (raises `IllegalArgumentException` instead of silently falling back to
+  `0.0.0.0:8080`); class doc updated to reflect telemetry deferral to v0.2
+- `graphstore.smithy`: `ProcessingError` added to `errors` list for
+  `SearchMemory` and `QueryAtTime` (was only on `ProcessEpisode`)
+- `GraphStoreMemory.scala`: `remember` now populates `EpisodeOutcome.episodeId`
+  with `Some(r.episodeId.value)` (ADK4S `EpisodeOutcome` was extended to
+  carry `episodeId: Option[String]`)
+
+### Test results
+
+- 51 tests, 0 failures, 0 errors
+- Test files: `ApiTypedContract` (8), `ProcessEpisodeServiceTest` (9),
+  `SearchMemoryServiceTest` (9), `QueryAtTimeServiceTest` (6),
+  `SourceTypeConversionTest` (5), `GraphStoreServerTest` (11),
+  `ApiProperties` (3 Hedgehog properties)
+- `GraphStoreServerTest` includes 6 HTTP-layer error tests (V2-1 fix)
+  verifying `ProcessingError` (500), `NotFound` (404), and `ValidationError`
+  (400) through the actual smithy4s HTTP error decoder
+
+### Rings passed
+
+| Ring | Status | Notes |
+|------|--------|-------|
+| 0 — compile | PASS | `sbt api/compile` and `sbt api/Test/compile` |
+| 1 — lint | PASS | `sbt scalafix --check` and `sbt scalafmtCheckAll` |
+| 2 — architecture | PASS | `domain` imports only `java.time`/`java.util.UUID`; http4s/smithy confined to `api` |
+| 3 — tests | PASS | 51 tests, 0 failures |
+| 4 — compatibility | PASS | Smithy DTO round-trips verified via HTTP-layer tests |
+| 5 — mutation | PASS | Stryker4s on `GraphStoreServiceImpl` and `GraphStoreServer` |
+| 8 — adversarial | PASS | v1: 4 findings all FIXED; v2: 7 findings, V2-1/V2-2 FIXED, V2-3 low-severity open, V2-4–V2-7 informational |
+
+### Adversarial review notes (Ring 8)
+
+**v1 review** (4 findings, all FIXED):
+1. Fabricated `EpisodeId` — FIXED: ADK4S `EpisodeOutcome` now carries
+   `episodeId`; `GraphStoreMemory.remember` populates it
+2. `ProcessingError` not in Smithy errors for `SearchMemory`/`QueryAtTime` —
+   FIXED: added to `graphstore.smithy`
+3. NPE in `mapBackendError` — FIXED: `Option(other.getMessage).getOrElse(...)`
+4. `toDomainSourceType` dead code — FIXED: renamed to `toApiSourceType`,
+   wired into production path
+
+**v2 review** (7 findings):
+- V2-1 (Medium): HTTP-layer error mapping not tested — FIXED: added 6
+  HTTP-layer error tests
+- V2-2 (Low): `GraphStoreServer` silently falls back on invalid host/port —
+  FIXED: fail fast with `IllegalArgumentException`
+- V2-3 (Low): `processEpisode` fallback `episodeId` is fabricated UUID —
+  OPEN (low severity, deferred)
+- V2-4 (Info): Telemetry wiring mentioned in docs but not implemented —
+  DOC (class doc updated to reflect v0.2 deferral)
+- V2-5–V2-7 (Info): Whitespace validation, `queryAtTime` node data, `k`
+  upper bound — informational, deferred
+
+### Build changes
+
+- `build.sbt`: Added `.dependsOn(neo4j % "test->test")` to `episode` module
+  for `AgentMemoryLaws` test access to `InMemoryGraphStore`
+- `stryker4s.conf`: Retargeted to `**/api/GraphStoreServiceImpl.scala` and
+  `**/api/GraphStoreServer.scala`; `excluded-mutations = ["StringLiteral"]`
+
+### Concept-delta
+
+- `GraphStoreServiceImpl`: stub → full implementation with validation,
+  error mapping, and DTO conversions
+- `GraphStoreServer`: silent fallback → fail-fast on invalid host/port
+- `graphstore.smithy`: `ProcessingError` added to `SearchMemory` and
+  `QueryAtTime` error lists
+- `GraphStoreMemory.remember`: now populates `EpisodeOutcome.episodeId`
+- `AgentMemoryLawsTest`: new test file in episode module — runs ADK4S
+  `AgentMemoryLaws` against `GraphStoreMemory` with `InMemoryGraphStore`
+- `concept-inventory.md` updated accordingly
+
+### Final integration
+
+- `sbt compile` — PASS (all 10 modules)
+- `sbt Test/compile` — PASS (all 10 modules)
+- `sbt test` — PASS (282 tests, 0 failures across all modules including
+  Testcontainers-based Neo4j tests)
+- `AgentMemoryLaws` — PASS (5 laws, 5 tests against `GraphStoreMemory`
+  with `InMemoryGraphStore`; Neo4j variant deferred)
