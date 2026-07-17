@@ -126,8 +126,8 @@ are implemented during the apply phase.
 | `EpisodeProcessor` | pipeline | extraction → embed → invalidation → persist | `io.gruggiero.graphstore.episode` | initial scaffold |
 | `GraphStoreMemory` | `AgentMemory[F]` impl | Bridges `EpisodeProcessor`/`HybridSearch` to ADK4S | `io.gruggiero.graphstore.memory` | initial scaffold |
 | `Extractor` | extraction | `StructuredLLM` wrapper for entity/relationship extraction | `io.gruggiero.graphstore.episode.extraction` | initial scaffold |
-| `GraphStoreServer` | server | EmberServerBuilder wiring; currently partial | `io.gruggiero.graphstore.api` | initial scaffold |
-| `GraphStoreServiceImpl` | service impl | Smithy service impl; currently stubbed | `io.gruggiero.graphstore.api` | initial scaffold |
+| `GraphStoreServer` | server | EmberServerBuilder wiring; `build[F[_]: Async]` creates `Resource[F, Server]` from `SimpleRestJsonBuilder.routes(impl)` + Ember server; host/port configurable | `io.gruggiero.graphstore.api` | initial scaffold (implemented by api-service spec) |
+| `GraphStoreServiceImpl` | service impl | Smithy `GraphStoreService[F]` impl; `processEpisode`/`searchMemory` delegate to `AgentMemory[F]`; `queryAtTime` delegates to `GraphStore[F]`; validation short-circuits with `ValidationError` (400); backend errors mapped to `ProcessingError` (500); missing nodes raise `NotFound` (404); `TOOL_RESULT → Conversation` per §8.3 | `io.gruggiero.graphstore.api` | initial scaffold (implemented by api-service spec) |
 | `GraphStoreConfig` | object | `load[F[_]: Async]`, `loadFrom[F[_]: Async](Map)` — env-based config loading with Ciris `Secret` | `io.gruggiero.graphstore.config` | config-loading spec |
 | `Telemetry` | resource | otel4s `Tracer` + log4cats `SelfAwareStructuredLogger` + `GraphStoreMeters` via `OtelJava.autoConfigured`; `resource` returns `Resource[F, Telemetry[F]]`; `noop` returns `F[Telemetry[F]]` with no-op SDK | `io.gruggiero.graphstore.telemetry` | initial scaffold (implemented by telemetry spec) |
 | `GraphStoreMeters` | metrics | Counters for `episodesIngested`, `edgesInvalidated` and histogram for `recallLatency`; built from otel4s `Meter[F]`; `noop` factory for tests; metric names follow OTel conventions (`graphstore.*`) | `io.gruggiero.graphstore.telemetry` | telemetry spec |
@@ -193,7 +193,8 @@ verified against the actual source tree.
 - `OpenAIEmbedder` — `embed` and `embedBatch` are now implemented; `EmbeddingCache` is wired via `withCache`/`cached` companion methods; `Adk4sEmbedderBridge` provides the Double→Float bridge. The `openai-embedder` spec is complete.
 - `HybridSearch.hybridSearch` — now implemented with Lucene BM25 keyword + cosine semantic fusion via RRF (rrfK=60 default); companion helpers `keywordSearch`, `semanticSearch`, `rrfFuse` are `private[search]`. The `hybrid-search` spec is complete.
 - `Telemetry.resource` — now implemented with `OtelJava.autoConfigured` (isolated SDK, no-op exporters by default), `Slf4jLogger.fromName`, and `GraphStoreMeters.build`. `Telemetry.noop` provides a no-op backend for tests. The `telemetry` spec is complete (41 tests pass).
-- `GraphStoreServiceImpl` — does not yet extend the generated `GraphStoreService` trait; the registry records this in `graph-store-api.md`. The `api-service` spec will fill this.
+- `GraphStoreServiceImpl` — now extends the generated `GraphStoreService[F]` trait; implements `processEpisode`, `searchMemory`, `queryAtTime` with validation short-circuit and error mapping. The `api-service` spec is complete (51 tests pass, 100% mutation score).
+- `GraphStoreServer` — `build[F[_]: Async]` now uses `SimpleRestJsonBuilder.routes(impl)` to create `HttpRoutes[F]` and wires them into an `EmberServerBuilder`. The `api-service` spec is complete.
 - `EmbeddingCache` — now wired into `OpenAIEmbedder` via `withCache`/`cached` companion methods. Not yet wired into `EpisodeProcessor` or `HybridSearch` (will be done by those specs).
 - `EpisodeResult.errors` — always `Nil` (no error completion case in the pipeline). Not addressed by this change's specs.
 

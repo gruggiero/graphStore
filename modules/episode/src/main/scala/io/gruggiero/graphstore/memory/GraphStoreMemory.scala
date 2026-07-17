@@ -31,7 +31,8 @@ final class GraphStoreMemory[F[_]: Async](
           r.relationshipsCreated,
           r.edgesInvalidated,
           r.processingTimeMs,
-          r.errors
+          r.errors,
+          Some(r.episodeId.value)
         )
       )
 

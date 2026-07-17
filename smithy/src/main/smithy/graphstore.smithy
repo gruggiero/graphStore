@@ -40,7 +40,7 @@ operation SearchMemory {
     validAt: Timestamp
   }
   output := { @required hits: HitList }
-  errors: [ValidationError]
+  errors: [ValidationError, ProcessingError]
 }
 
 @readonly
@@ -56,7 +56,7 @@ operation QueryAtTime {
     @required node: String
     @required edges: EdgeSummaryList
   }
-  errors: [ValidationError, NotFound]
+  errors: [ValidationError, ProcessingError, NotFound]
 }
 
 @error("client")
