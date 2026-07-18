@@ -10,12 +10,12 @@ import scala.util.matching.Regex
 //  Concept Scanner for Scala 3 Projects
 //
 //  Scans a Scala 3 source tree and extracts domain concepts:
-//  - Opaque types with Iron constraints
+//  - Refined/opaque types (Iron-style constraints or plain opaque types)
 //  - Sealed traits and enums (with variants)
 //  - Case classes (domain value objects)
 //  - Service traits (tagless final, F[_])
 //  - Smithy models (from .smithy files)
-//  - ScalaCheck generators (Gen[_], Arbitrary[_])
+//  - Property generators (Gen[_], Arbitrary[_] — ScalaCheck or Hedgehog)
 //
 //  Output: Markdown tables matching the concept-inventory.md template.
 //
@@ -349,9 +349,9 @@ object MarkdownFormatter:
     sb.append(s"<!-- Scan date: ${java.time.LocalDate.now} -->\n\n")
 
     // Opaque types
-    sb.append("## Opaque Types (Iron Refined)\n\n")
-    sb.append("| Type | Underlying | Iron Constraint | Package | Introduced By |\n")
-    sb.append("|------|-----------|-----------------|---------|---------------|\n")
+    sb.append("## Refined / Opaque Types\n\n")
+    sb.append("| Type | Underlying | Constraint | Package | Introduced By |\n")
+    sb.append("|------|-----------|------------|---------|---------------|\n")
     result.opaqueTypes.foreach { t =>
       sb.append(s"| ${t.name} | ${t.underlying} | ${esc(t.constraint)} | ${t.pkg} | scan:${t.file} |\n")
     }
@@ -401,7 +401,7 @@ object MarkdownFormatter:
     sb.append("\n")
 
     // Generators
-    sb.append("## ScalaCheck Generators\n\n")
+    sb.append("## Property Generators\n\n")
     sb.append("| Generator | Generates | Location | Introduced By |\n")
     sb.append("|-----------|----------|----------|---------------|\n")
     result.generators.foreach { g =>

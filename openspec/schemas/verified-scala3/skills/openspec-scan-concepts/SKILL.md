@@ -13,7 +13,7 @@ globs:
   - "src/test/scala/**/*.scala"
   - "src/main/smithy/**/*.smithy"
 metadata:
-  generatedBy: verified-scala3-schema/1.1.0
+  generatedBy: verified-scala3-schema/5.0.0
 
 ---
 
@@ -46,14 +46,16 @@ scala-cli run openspec/schemas/verified-scala3/scanner/concept-scanner.scala -- 
 Scan the project source tree systematically. For each category below, search the
 indicated directories and extract the specified patterns.
 
-#### 1. Opaque Types (Iron Refined)
+#### 1. Refined / Opaque Types
 
 Search: `src/main/scala/` recursively
 
-Pattern to find:
+Patterns to find (Iron-style refined types AND plain opaque types with
+smart constructors — record whichever the project actually uses):
 
 ```
 opaque type <Name> = <Underlying> :| <Constraint>
+opaque type <Name> = <Underlying>
 ```
 
 Also look for constraint type aliases:
@@ -71,7 +73,7 @@ For each match, record:
 |--------|-------|
 | Type | The opaque type name |
 | Underlying | The base type (String, Long, Int, etc.) |
-| Iron Constraint | The full constraint expression (with aliases resolved) |
+| Constraint | The full constraint expression (aliases resolved), or the smart constructor for plain opaque types |
 | Package | The `package` declaration in the file |
 | Introduced By | `scan:<filename>` |
 
@@ -173,15 +175,17 @@ For each match, record:
 | Location | The `.smithy` file path |
 | Introduced By | `scan:<filename>` |
 
-#### 6. ScalaCheck Generators
+#### 6. Property Generators
 
 Search: `src/test/scala/` recursively
 
-Patterns to find:
+Patterns to find (for the DETECTED property framework — ScalaCheck and
+Hedgehog both use a `Gen` type; only ScalaCheck has `Arbitrary`):
 
 ```
 val gen<Name>: Gen[<Type>] = ...
 val gen<Name> = Gen.<method>(...)
+def gen<Name>: Gen[<Type>] = ...
 implicit val arb<Name>: Arbitrary[<Type>] = ...
 given Arbitrary[<Type>] = ...
 ```

@@ -86,9 +86,10 @@ artifact repositories):
 
 1. Copy `templates/concept-registry/README.md` → `openspec/concepts/README.md`.
 2. Run `scanner/install-skills.sh` to copy the schema's skill sources into
-   `.claude/skills/` (repeat after every schema upgrade — `.claude/` is often
-   git-ignored, so these copies are local; the schema dir is the source of
-   truth).
+   the project's agent skill directories — `.claude/skills/`, `.pi/skills/`,
+   `.devin/skills/` (repeat after every schema upgrade — these directories
+   are often git-ignored, so the copies are local; the schema dir is the
+   source of truth).
 3. Run the `openspec-extract-concepts` skill to populate the registry.
 4. Add a CI job running `scanner/registry-check.sh .` — ready-made templates
    for Azure DevOps, GitLab and GitHub Actions are in the schema's `ci/`

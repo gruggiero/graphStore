@@ -25,7 +25,13 @@
        domain whose authoritative source is outside the repo must be marked
        **MUST-CONFIRM — do not invent** with a pointer to where the real data
        lives. The apply phase stops and asks; synthesizing plausible values is
-       a schema violation. -->
+       a schema violation.
+     - CONCURRENCY RULE: requirements about concurrent execution, timeouts,
+       cancellation, or interruption state a DETERMINISTIC observable
+       (ordering guarantee, final state, emitted-event set), never a
+       wall-clock expectation ("within 100ms"). Their scenarios are tested
+       with the detected deterministic test kit (e.g. cats-effect
+       TestControl). -->
 
 ## Concepts Used (behavioral)
 
@@ -111,19 +117,23 @@ Given/When/Then clauses below refine it into testable form].
 
 ## Properties (Ring 3)
 
-<!-- ScalaCheck properties that the implementation MUST satisfy.
+<!-- Property-based tests (in the DETECTED property framework) that the
+     implementation MUST satisfy.
      Write as English invariants AND forAll pseudocode.
      These become the test harness BEFORE implementation (Step 2 test oracle) —
      they are the SPEC, not the tests. The implementation must satisfy them,
-     not the other way around.
+     not the other way around. Generators are PART of the oracle: narrowing
+     one after approval is oracle tampering (needs re-approval).
 
      EVERY property declares its generator strategy:
      - which Gen it uses (existing from inventory, or new)
-     - constructive (preferred) or filtered (avoid heavy suchThat — discards
+     - constructive (preferred) or filtered (avoid heavy filtering — discards
        weaken coverage)
      - which edge cases the generator covers
-     - classification labels (ScalaCheck classify/collect) used to make
-       case coverage visible -->
+     - classification/coverage labels (Hedgehog cover/classify, ScalaCheck
+       classify/collect) used to make case coverage visible; where the
+       framework supports coverage ASSERTIONS (Hedgehog cover), conditioned
+       properties must carry one -->
 
 ### Property: [Invariant Name]
 
