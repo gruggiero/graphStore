@@ -107,7 +107,7 @@ Four ADK4S projects are referenced:
 
 | ADK4S project | What GraphStore uses from it |
 |---------------|------------------------------|
-| `adk4s-core` | `ChatModel`, `Embedder`, `Retriever` |
+| `adk4s-core` | `Embedder` (bridge type in embedder module) |
 | `structured-llm` | `StructuredLLM`, `Prompt`, `Schema` |
 | `adk4s-memory-api` | `AgentMemory`, `Episode`, `EpisodeOutcome`, `MemoryHit`, `TemporalScope`, `SourceType` |
 | `adk4s-memory-testkit` | `AgentMemoryLaws` (test scope) |
@@ -215,20 +215,51 @@ curl "http://localhost:8080/v1/state/node-Person|Alice?at=2026-07-17T09:00:00Z"
 
 ### Embedded usage (ADK4S agent)
 
+GraphStore implements `AgentMemory[F]` from ADK4S. Wire it into an agent via
+`MemoryAwareRunner`, which wraps an `AgentRunner` with pre-turn recall
+(injects relevant memories into the prompt) and post-turn remember (persists
+the conversation as an episode):
+
 ```scala
 import io.gruggiero.graphstore.memory.GraphStoreMemory
+import org.adk4s.memory.AgentMemory
+import org.adk4s.orchestration.agent.{ReactAgent, AgentRunner}
+import org.adk4s.orchestration.memory.{MemoryAwareRunner, MemoryPolicy}
+import org.adk4s.orchestration.interrupt.InMemoryCheckpointStore
 
-// Wire GraphStoreMemory as the agent's memory backend
+// 1. Build GraphStoreMemory as the AgentMemory backend
 val memory: AgentMemory[IO] = GraphStoreMemory(processor, search)
 
-// Any ADK4S agent can now use it
+// 2. Create a ReactAgent (memory is NOT a constructor parameter)
 val agent = ReactAgent.create(
   name = "assistant",
   description = "A helpful assistant with graph memory",
   model = chatModel,
-  memory = memory,
-  systemPrompt = "You are a helpful assistant."
+  tools = Nil,
+  systemPrompt = Some("You are a helpful assistant."),
+  maxSteps = 10
 )
+
+// 3. Wrap the AgentRunner with MemoryAwareRunner
+val runner <- AgentRunner.create(agent, InMemoryCheckpointStore())
+val memoryAwareRunner = MemoryAwareRunner(
+  runner,
+  Some(memory),
+  MemoryPolicy.default
+)
+
+// 4. Run — pre-turn recall injects context, post-turn remember persists
+val result = memoryAwareRunner.run(messages)
+```
+
+Alternatively, adapt `AgentMemory` into a `Retriever` for use as a tool or
+RAG context source via `MemoryRetriever`:
+
+```scala
+import org.adk4s.memory.MemoryRetriever
+
+val retriever = MemoryRetriever[IO](memory, k = 8)
+// retriever.retrieve("query") returns List[Document]
 ```
 
 ## HTTP API
@@ -265,12 +296,14 @@ The project uses a layered testing strategy:
 | `search` | Lucene keyword, semantic cosine, RRF fusion, provenance | 41 |
 | `neo4j` | Testcontainers: real Cypher, temporal predicates, CRUD, traversal, similarity | 68 |
 | `api` | Service impl, HTTP-layer error mapping, server, source-type conversion | 51 |
-| `episode` | `AgentMemoryLaws` conformance against `GraphStoreMemory` | 5 |
+| `episode` | `AgentMemoryLaws` conformance (4 laws + `all` conjunction = 5 tests) | 5 |
 | **Total** | | **282+** |
 
 The `AgentMemoryLaws` test is the crucial cross-project check: it runs the
-same ADK4S laws that `InMemoryAgentMemory` is tested against, proving
-GraphStore honors the agent memory contract.
+4 ADK4S laws (`kBound`, `scoreOrdering`, `recallAfterRemember`,
+`temporalIgnorability`) both individually and as a conjunction against
+`GraphStoreMemory`, proving GraphStore honors the same agent memory contract
+that `InMemoryAgentMemory` is tested against.
 
 ### Mutation testing
 
