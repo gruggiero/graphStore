@@ -14,7 +14,7 @@ globs:
   - "src/main/scala/**/*.scala"
   - "src/test/scala/**/*.scala"
 metadata:
-  generatedBy: verified-scala3-schema/5.0.0
+  generatedBy: verified-scala3-schema/6.0.0
 ---
 
 # Adversarial Spec-Compliance Review Skill (Ring 8)

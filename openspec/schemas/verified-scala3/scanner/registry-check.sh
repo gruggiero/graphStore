@@ -46,6 +46,10 @@
 #    file's `actions` block (between the `actions` and `operational
 #    principle` lines of its concept specification) — a mention elsewhere in
 #    the file (prose, deviations) does not count as a declared action.
+#    NEW-CONCEPT rows: a row whose concept cell carries a "(NEW ...)" /
+#    "(created by ...)" annotation declares a concept this change CREATES;
+#    it is skipped here (the registry file lands with the implementation,
+#    apply Step 12) — once created, the citation verifies normally.
 set -euo pipefail
 
 ROOT="${1:-.}"
@@ -265,7 +269,12 @@ for spec in "$ROOT"/openspec/changes/*/specs/*/spec.md; do
     /^## /                             {m=0}
     m && /^\|/                         {print $2}
   ' "$spec")"
-  refs="$(printf '%s\n' "$cells" | grep -o '`[^`]*`' | tr -d '\`' | sort -u || true)"
+  # refs come backticked (`Concept` / `Concept/action`) or as markdown
+  # links ([Concept](path/to/concept.md)) — both count
+  eligible="$(printf '%s\n' "$cells" | grep -viE '\((new|created by)' || true)"
+  refs="$( { printf '%s\n' "$eligible" | grep -o '`[^`]*`' | tr -d '\`';
+             printf '%s\n' "$eligible" | grep -oE '\[[A-Za-z][A-Za-z0-9/]*\]' | tr -d '[]'; } \
+           | sort -u || true)"
 
   while IFS= read -r ref; do
     [ -z "$ref" ] && continue

@@ -10,7 +10,7 @@ description: >
   green-by-design). Reads implementation-order.md and
   implementation-progress.md (tasks.md is derived output, not an input).
 metadata:
-  generatedBy: verified-scala3-schema/5.0.0
+  generatedBy: verified-scala3-schema/6.0.0
 ---
 
 Build a spec-derived test oracle: analyse an OpenSpec change's artifacts to
@@ -48,7 +48,7 @@ Announce: "Building test oracle for change: `<name>`, spec: `<spec>`"
 Read in order (each informs the next):
 
 1. `openspec/changes/<name>/proposal.md` — what the change is for
-2. `openspec/changes/<name>/capability-profile.md` — the DETECTED stack:
+2. `openspec/capability-profile.md` — the DETECTED stack:
    test framework, property library (with its coverage-assertion and
    seed-fixing facilities), deterministic concurrency test kit, actor test
    kits, module layout, exact compile/test commands
@@ -57,7 +57,7 @@ Read in order (each informs the next):
 4. `openspec/changes/<name>/implementation-order.md` and
    `implementation-progress.md` — which spec is current, its gate tier, and
    what it depends on (tasks.md is regenerated from progress — not an input)
-5. `openspec/changes/<name>/concept-inventory.md` — existing generators to
+5. `openspec/concept-inventory.md` — existing generators to
    REUSE, and exact packages for imports
 6. The current spec `openspec/changes/<name>/specs/<capability>/spec.md` —
    the PRIMARY source: every **Requirement**, **Scenario**, **Property**
@@ -73,7 +73,7 @@ the oracle.
 
 ### 3. Determine the test framework — from the profile, never assumed
 
-Read the testing section of `capability-profile.md`:
+Read the testing section of `openspec/capability-profile.md`:
 
 **If ScalaTest + ScalaCheck (scalatestplus)**:
 
@@ -212,7 +212,7 @@ forAll(validCommandSequenceGen) { cmds =>
 ### 5. Build generators — constructive, reviewed, coverage-visible
 
 For each property, define the generators. REUSE generators from
-concept-inventory.md before creating new ones.
+openspec/concept-inventory.md before creating new ones.
 
 **Rules:**
 - Prefer CONSTRUCTIVE generators (build valid values directly) over
@@ -243,7 +243,7 @@ typed contract declares.
 ### 6. Determine test file location and name
 
 Use the module that owns the implementation (module layout from
-capability-profile.md), test sources of that module. Name the file
+openspec/capability-profile.md), test sources of that module. Name the file
 `<Capability>Properties.scala` (e.g. `EligibilityEvalProperties.scala`);
 model-based suites may be separate (e.g. `ReplaySpec.scala`,
 `CodecCompatSpec.scala`).

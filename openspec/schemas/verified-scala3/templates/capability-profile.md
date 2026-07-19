@@ -1,11 +1,19 @@
 # Capability Profile
 
-<!-- DETECTED project capabilities. Populated by inspecting build.sbt,
+<!-- PROJECT-SCOPED LIVING DOCUMENT — lives at openspec/capability-profile.md
+     (sibling of the openspec/concepts/ registry), NOT in a change directory.
+     Each change's capability-check artifact verifies and refreshes it;
+     per-change copies drift and die with archiving.
+
+     DETECTED project capabilities. Populated by inspecting build.sbt,
      project/plugins.sbt, project/Versions.scala, project/Dependencies.scala,
      source code, and tool configs — NEVER assumed.
      All later artifacts (specs, design, apply phase) must generate code
      and tests for THIS stack. If this file disagrees with openspec/config.yaml,
-     this file wins — update config.yaml. -->
+     this file wins — update config.yaml.
+
+     The values below are EXAMPLES from the pilot project — replace every
+     row with your project's detected values. -->
 
 ## Build & Language
 

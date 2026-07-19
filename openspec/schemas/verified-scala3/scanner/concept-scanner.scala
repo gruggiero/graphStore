@@ -88,9 +88,17 @@ case class ScanResult(
 object ConceptScanner:
 
   def scan(projectDir: os.Path): ScanResult =
-    val mainScala = findScalaFiles(projectDir / "src" / "main" / "scala")
-    val testScala = findScalaFiles(projectDir / "src" / "test" / "scala")
-    val smithyFiles = findSmithyFiles(projectDir)
+    // MULTI-MODULE: discover every `src/` root in the repo (top-level or
+    // per-module, e.g. adk4s-core/src/...), not just <projectDir>/src.
+    // A scanner that silently finds 0 concepts in a multi-module build
+    // looks like an empty project — that failure mode is why this walks.
+    val srcRoots = findSrcRoots(projectDir)
+    val mainScala = srcRoots.flatMap(s => findScalaFiles(s / "main" / "scala"))
+    val testScala = srcRoots.flatMap(s => findScalaFiles(s / "test" / "scala"))
+    val smithyFiles = srcRoots
+      .flatMap(s => List(s / "main" / "smithy", s / "main" / "resources"))
+      .filter(os.exists)
+      .flatMap(d => os.walk(d).filter(_.ext == "smithy").toList)
 
     ScanResult(
       opaqueTypes = mainScala.flatMap(scanOpaqueTypes),
@@ -101,19 +109,19 @@ object ConceptScanner:
       generators = testScala.flatMap(scanGenerators)
     )
 
+  private val skipDirNames: Set[String] =
+    Set("target", "project", "openspec", "node_modules")
+
+  private def findSrcRoots(projectDir: os.Path): List[os.Path] =
+    os.walk(
+      projectDir,
+      skip = p => p.last.startsWith(".") || skipDirNames.contains(p.last)
+    ).filter(p => os.isDir(p) && p.last == "src").toList.sortBy(_.toString)
+
   private def findScalaFiles(dir: os.Path): List[os.Path] =
     if os.exists(dir) then
       os.walk(dir).filter(_.ext == "scala").toList
     else Nil
-
-  private def findSmithyFiles(projectDir: os.Path): List[os.Path] =
-    val dirs = List(
-      projectDir / "src" / "main" / "smithy",
-      projectDir / "src" / "main" / "resources"
-    )
-    dirs.filter(os.exists).flatMap(d =>
-      os.walk(d).filter(_.ext == "smithy").toList
-    )
 
   // ── Opaque types ───────────────────────────────────────────────────────
 

@@ -45,7 +45,7 @@
 <!-- Check which verification rings apply to this change.
      Ring 0 and Ring 1 always apply.
      Ring 3 and Ring 8 are MANDATORY for every code-changing spec.
-     Ring availability comes from capability-profile.md — do not check a ring
+     Ring availability comes from openspec/capability-profile.md — do not check a ring
      whose tooling is absent without adding a setup task. -->
 
 - [x] Ring 0: Compilation — strict scalac flags, refined types
@@ -83,7 +83,7 @@
 
 ## Existing Concepts to Reuse
 
-<!-- Reference entries from concept-inventory.md that this change will use.
+<!-- Reference entries from openspec/concept-inventory.md that this change will use.
      If the inventory is empty (new project), write "None — new project." -->
 
 | Concept | Kind | Package | Notes |

@@ -25,10 +25,10 @@ Each spec is checked against:
 1b. Every requirement opens with a normative SHALL/MUST statement before its first `**Given**` (mechanical: F1)
 1c. Every "identical/same/preserved behavior" requirement over an enum/dispatch parameter has one scenario PER variant, each asserting the discriminating observable
 2. Every `Then` is observable (return value, persisted event, emitted message, error value)
-3. Every scenario is testable with the detected stack (capability-profile.md)
+3. Every scenario is testable with the detected stack (openspec/capability-profile.md)
 4. Every error path is specified
 5. Every new public concept appears in "Concepts Introduced"
-6. Every reused concept exists in concept-inventory.md
+6. Every reused concept exists in openspec/concept-inventory.md
 7. Every property has a declared generator strategy (mechanical: F3)
 8. Every temporal property has a trigger event and a response event (mechanical: F5)
 9. No vague words ("valid", "fast", "reasonable", "correct", "appropriate") without a concrete definition (candidates: W1)

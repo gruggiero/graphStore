@@ -40,6 +40,10 @@
      with a link to the concept file and one line on the role here.
      Cross-concept requirements should lean on the registry's named
      synchronizations rather than restating imperative recipes.
+     A concept this spec CREATES is cited with a "(NEW — created by this
+     spec)" annotation in the Concept cell — registry-check skips such rows
+     until the concept file lands with the implementation (apply Step 12),
+     which is a commitment of the spec.
      If the project has no registry, delete this section. -->
 
 | Concept | Role here | File |
@@ -52,7 +56,7 @@
 
 ## Concepts Used (from inventory)
 
-<!-- Reference existing concepts from concept-inventory.md.
+<!-- Reference existing concepts from openspec/concept-inventory.md.
      These MUST already exist — do NOT invent concepts here.
      The implementation will import these, not recreate them. -->
 
@@ -66,7 +70,7 @@
 <!-- New types, traits, enums, or IDL operations this spec creates.
      These are COMMITMENTS — the implementation must create exactly these
      and NOTHING MORE (verified by the concept delta check at Step 12).
-     After implementation, these will be added to concept-inventory.md. -->
+     After implementation, these will be added to openspec/concept-inventory.md. -->
 
 | Concept | Kind | Description |
 |---------|------|-------------|
@@ -214,7 +218,7 @@ def functionName(param: Type): ReturnType = {
 
 <!-- EARS natural language patterns for runtime monitoring.
      Only include if the proposal's verification strategy checks Ring 9
-     AND the telemetry stack is detected (capability-profile.md).
+     AND the telemetry stack is detected (openspec/capability-profile.md).
      Every temporal property MUST name its trigger and response events.
 
      EARS patterns:

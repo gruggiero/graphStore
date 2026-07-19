@@ -78,7 +78,7 @@
 
 <!-- Process each spec in this exact order. For each spec:
      1. Record baseline SHA (clean tree) + inventory snapshot; read
-        concept-inventory.md — import existing concepts; verify the spec's
+        openspec/concept-inventory.md — import existing concepts; verify the spec's
         Proof Obligations table is complete
      2. Typed contract (mandatory) — genuinely compiled in test sources
         → human review GATE (combined-tier specs: merged into gate 3)
@@ -88,7 +88,7 @@
      4. Implement through all applicable rings (see table above) — Ring 8
         adversarial review (fresh context) runs BEFORE Rings 5/6/7
      5. Concept delta check (scanner diff) + build-dependency delta +
-        update concept-inventory.md
+        update openspec/concept-inventory.md
      6. Mark checkbox below, regenerate tasks.md, COMMIT the spec
      7. STOP for human validation before next spec
 

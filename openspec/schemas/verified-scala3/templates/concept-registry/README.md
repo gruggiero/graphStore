@@ -18,9 +18,9 @@ does not require the code to be restructured. Where the implementation
 violates the pattern's design rules, the concept file records the deviation
 instead of hiding it.
 
-## Relation to `concept-inventory.md`
+## Relation to `openspec/concept-inventory.md`
 
-The per-change `concept-inventory.md` (from `openspec-scan-concepts`) catalogs
+The project-scoped `openspec/concept-inventory.md` (its sibling, maintained via `openspec-scan-concepts`) catalogs
 **types** — it answers "does this type already exist?" during apply. This
 registry catalogs **behavior** — it answers "what is the stable name for the
 thing this spec changes?". Spec deltas refer to behavior as `Concept/action`;

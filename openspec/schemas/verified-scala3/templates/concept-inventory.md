@@ -1,15 +1,23 @@
 # Concept Inventory
 
-<!-- This is a LIVING DOCUMENT. It is populated by scanning the existing codebase
-     and updated after each spec's implementation during the apply phase.
+<!-- PROJECT-SCOPED LIVING DOCUMENT — lives at openspec/concept-inventory.md
+     (the type-level companion of the behavioral registry at
+     openspec/concepts/), NOT in a change directory. It is populated by
+     scanning the existing codebase once, then updated after each spec's
+     implementation during the apply phase (Step 12). Provenance accumulates
+     ACROSS changes; per-change copies died with archiving and destroyed it.
+     Each change's inventory-check artifact verifies this file instead of
+     re-creating it.
 
      PURPOSE: Prevent duplicate creation of domain concepts when implementing
      specs sequentially. Before creating any new type, the apply phase MUST
      check this inventory and reuse existing concepts.
 
      MAINTENANCE RULES:
-     - APPEND ONLY during apply (never remove or modify existing entries)
-     - Each entry records which spec introduced it (traceability)
+     - APPEND ONLY during apply (never remove or modify existing entries,
+       except fixing a stale row while PRESERVING its provenance)
+     - Each entry records which spec introduced it: `spec:<change>/<spec>`
+       (or `scan:<file>` for concepts predating the workflow)
      - Package paths must be exact (used for import statements)
      - Constraints must be exact (used for refined-type verification) -->
 

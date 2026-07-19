@@ -29,7 +29,7 @@ package <target.package>.typecontract
 //          [ ] Converted to conformance assertions after implementation
 // ═══════════════════════════════════════════════════════════════════════════
 
-// ── Concepts reused (from concept-inventory.md) ─────────────────────────
+// ── Concepts reused (from openspec/concept-inventory.md) ─────────────────────────
 // import <package>.<Type>    // <kind> — <brief note>
 
 // ── New opaque types + smart constructors ───────────────────────────────
