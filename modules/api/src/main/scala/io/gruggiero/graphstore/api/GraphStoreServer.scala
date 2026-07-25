@@ -4,6 +4,10 @@ import cats.effect.kernel.Async
 import cats.effect.kernel.Resource
 import com.comcast.ip4s.Host
 import com.comcast.ip4s.Port
+import io.gruggiero.graphstore.config.GraphStoreConfig
+import io.gruggiero.graphstore.episode.GraphStoreRuntime
+import io.gruggiero.graphstore.episode.extraction.Extractor
+import io.gruggiero.graphstore.memory.GraphStoreMemory
 import org.http4s.HttpRoutes
 import org.http4s.ember.server.EmberServerBuilder
 import org.http4s.server.Router
@@ -71,6 +75,26 @@ object GraphStoreServer:
         .resource
       server = new GraphStoreServer[F](routes, hostStr, portInt)
       srv <- server.build
+    yield srv
+
+  /** Build an http4s server from a loaded `GraphStoreConfig` and an `Extractor`.
+    *
+    * Uses the shared `GraphStoreRuntime.resource` composition root to construct the Neo4j store,
+    * embedder, episode processor, and hybrid search, then wires a `GraphStoreServiceImpl` from the
+    * runtime and delegates to `build(impl, host, port)`. Both the HTTP service and the end-to-end
+    * example obtain their `AgentMemory` from this single builder.
+    */
+  def build[F[_]: Async](
+      config: GraphStoreConfig,
+      extractor: Extractor[F],
+      hostStr: String,
+      portInt: Int
+  ): Resource[F, Server] =
+    for
+      runtime <- GraphStoreRuntime.resource[F](config, extractor)
+      memory = GraphStoreMemory[F](runtime.processor, runtime.search)
+      impl = new GraphStoreServiceImpl[F](memory, runtime.store)
+      srv <- build(impl, hostStr, portInt)
     yield srv
 
   def apply[F[_]: Async](

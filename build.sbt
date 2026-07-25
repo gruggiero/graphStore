@@ -91,7 +91,7 @@ lazy val temporal = project.in(file("modules/temporal"))
     libraryDependencies ++= Seq(Cats.effect, Fs2.core) ++ testDeps)
 
 lazy val episode = project.in(file("modules/episode"))
-  .dependsOn(domain, embedder, temporal, neo4j, search,
+  .dependsOn(domain, embedder, temporal, neo4j, search, config,
              adk4sCore, adk4sStructuredLlm, adk4sMemoryApi,
              adk4sMemoryTestkit % "test->compile")
   // InMemoryGraphStore testkit lives in neo4j Test scope; episode tests use it
@@ -102,6 +102,7 @@ lazy val episode = project.in(file("modules/episode"))
     Compile / smithy4sInputDirs :=
       Seq((ThisBuild / baseDirectory).value / "modules" / "episode" / "src" / "main" / "smithy"),
     libraryDependencies ++= Seq(Cats.effect, Fs2.core,
+      Http4s.emberClient,
       Smithy4sLib.core) ++ testDeps)
 
 lazy val api = project.in(file("modules/api"))

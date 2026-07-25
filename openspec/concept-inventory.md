@@ -57,6 +57,7 @@
 | SearchResult | node: Node, score: Double, explanation: Option[String], edges: List[TemporalEdge] | io.gruggiero.graphstore.search | scan:SearchResult.scala |
 | GraphStoreMeters | episodesIngested: Counter[F, Long], edgesInvalidated: Counter[F, Long], recallLatency: Histogram[F, Double] | io.gruggiero.graphstore.telemetry | scan:GraphStoreMeters.scala |
 | Telemetry | tracer: Tracer[F], logger: SelfAwareStructuredLogger[F], meters: GraphStoreMeters[F] | io.gruggiero.graphstore.telemetry | scan:Telemetry.scala |
+| GraphStoreRuntime | store: GraphStore[F], processor: EpisodeProcessor[F], search: HybridSearch[F] | io.gruggiero.graphstore.episode | Introduced By spec:runtime-assembly-extraction |
 
 ## Service Traits
 
@@ -94,4 +95,5 @@
 
 | Resource | Type | Purpose | Package | Introduced By |
 |----------|------|---------|---------|---------------|
+| GraphStoreRuntime.resource | Resource[F, GraphStoreRuntime[F]] | Shared composition root: Neo4j store + embedder + episode processor + hybrid search | io.gruggiero.graphstore.episode | Introduced By spec:runtime-assembly-extraction |
 | *(manual entry — not detectable by scanner)* | | | | |
