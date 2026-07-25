@@ -89,13 +89,21 @@ run_mode() {
 
 run_mode "reset"
 
-# teach: capture T1 from stdout (the line starting with "[teach] T1=")
-TEACH_OUTPUT=$(run_mode "teach" 2>&1)
-echo "$TEACH_OUTPUT"
-T1=$(echo "$TEACH_OUTPUT" | grep -oP '\[teach\] T1=\K[0-9T:.-]+Z' || true)
+# teach: run to a temp file so output is always visible even on failure
+# (command substitution + `set -e` would silently kill the script if teach
+# fails, hiding the error).
+TEACH_LOG=$(mktemp)
+trap 'rm -f "$TEACH_LOG"' EXIT
+run_mode "teach" >"$TEACH_LOG" 2>&1 || {
+  echo "ERROR: teach mode failed. Full output:" >&2
+  cat "$TEACH_LOG" >&2
+  exit 2
+}
+cat "$TEACH_LOG"
+T1=$(grep -oP '\[teach\] T1=\K[0-9T:.-]+Z' "$TEACH_LOG" || true)
 
 if [[ -z "$T1" ]]; then
-  echo "ERROR: failed to capture T1 from teach output" >&2
+  echo "ERROR: failed to capture T1 from teach output (see above)" >&2
   exit 2
 fi
 
