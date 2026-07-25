@@ -65,6 +65,9 @@ if [[ ${#missing[@]} -gt 0 ]]; then
 fi
 
 # --- helper: run a mode in a separate sbt JVM ---
+# Returns 0 on success, non-zero on failure. Does NOT call exit — the caller
+# decides how to handle failure (so output redirection + error display work
+# correctly with `set -e`).
 
 run_mode() {
   local mode="$1"
@@ -79,15 +82,15 @@ run_mode() {
   # `--client` would connect to a long-running server that may have cached
   # the old `fork := false` setting, causing IOApp to run on a non-main
   # thread and warn about impaired resource cleanup.
-  sbt "examples/runMain $MAIN_CLASS $mode $*" || {
-    echo "ERROR: sbt runMain failed for mode: $mode $*" >&2
-    exit 2
-  }
+  sbt "examples/runMain $MAIN_CLASS $mode $*"
 }
 
 # --- orchestrate: reset → teach → contradict → recall-work → recall-at $T1 ---
 
-run_mode "reset"
+run_mode "reset" || {
+  echo "ERROR: reset mode failed" >&2
+  exit 2
+}
 
 # teach: run to a temp file so output is always visible even on failure
 # (command substitution + `set -e` would silently kill the script if teach
@@ -110,9 +113,9 @@ fi
 echo ""
 echo "Captured T1=$T1"
 
-run_mode "contradict"
-run_mode "recall-work"
-run_mode "recall-at" "$T1"
+run_mode "contradict" || { echo "ERROR: contradict mode failed" >&2; exit 2; }
+run_mode "recall-work" || { echo "ERROR: recall-work mode failed" >&2; exit 2; }
+run_mode "recall-at" "$T1" || { echo "ERROR: recall-at mode failed" >&2; exit 2; }
 
 echo ""
 echo "============================================================"
