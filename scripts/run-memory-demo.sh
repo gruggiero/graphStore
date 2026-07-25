@@ -74,7 +74,12 @@ run_mode() {
   echo "  $mode $*"
   echo "============================================================"
   cd "$REPO_ROOT"
-  sbt --client "examples/runMain $MAIN_CLASS $mode $*" || {
+  # Use plain `sbt` (not `sbt --client`) so each mode starts a fresh sbt
+  # instance that reads the current `Compile / run / fork := true` setting.
+  # `--client` would connect to a long-running server that may have cached
+  # the old `fork := false` setting, causing IOApp to run on a non-main
+  # thread and warn about impaired resource cleanup.
+  sbt "examples/runMain $MAIN_CLASS $mode $*" || {
     echo "ERROR: sbt runMain failed for mode: $mode $*" >&2
     exit 2
   }
