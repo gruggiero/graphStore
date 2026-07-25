@@ -145,4 +145,9 @@ lazy val examples = project.in(file("examples"))
     episode % "test->test"
   )
   .settings(name := "graphstore-examples",
-    libraryDependencies ++= Seq(Cats.effect) ++ testDeps)
+    libraryDependencies ++= Seq(Cats.effect) ++ testDeps,
+    // Fork each `runMain` into its own JVM so IOApp gets the main thread and
+    // cleans up resources (Neo4j driver, http4s client) correctly. The demo
+    // script `scripts/run-memory-demo.sh` invokes one `runMain` per mode, so
+    // forking also gives true process isolation between teach/contradict/recall.
+    Compile / run / fork := true)
