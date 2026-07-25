@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+#
+# run-memory-demo.sh — orchestrate the cross-run GraphStore agent memory demo.
+#
+# Runs five separate JVMs (one per mode) to demonstrate bi-temporal recall
+# across process boundaries:
+#
+#   reset → teach → contradict → recall-work → recall-at $T1
+#
+# Each mode is a complete `sbt examples/runMain` process. T1 is captured from
+# `teach`'s stdout (the `T1=<iso-instant>` line) and passed to `recall-at`.
+#
+# Required environment variables (fail fast before any process starts):
+#   GRAPHSTORE_NEO4J_URI          — Neo4j Bolt URI (e.g. bolt://localhost:7687)
+#   GRAPHSTORE_NEO4J_USERNAME     — Neo4j username (e.g. neo4j)
+#   GRAPHSTORE_NEO4J_PASSWORD     — Neo4j password
+#   GRAPHSTORE_EMBEDDER_MODEL     — OpenAI embedder model (e.g. text-embedding-3-small)
+#   GRAPHSTORE_EMBEDDER_DIMENSION — Embedder dimension (e.g. 1536)
+#   GRAPHSTORE_EMBEDDER_API_KEY   — OpenAI API key (for the embedder)
+#   OPENAI_API_KEY                — OpenAI API key (for extraction; may equal GRAPHSTORE_EMBEDDER_API_KEY)
+#
+# Optional environment variables:
+#   LLM_MODEL                      — Chat model for extraction (default: gpt-4o-mini)
+#   OPENAI_BASE_URL                — OpenAI-compatible base URL (default: https://api.openai.com/v1)
+#   GRAPHSTORE_NEO4J_DATABASE      — Neo4j database name (default: neo4j)
+#
+# Exit codes:
+#   0 — all modes succeeded, G1–G4 observable in stdout
+#   1 — a required environment variable is missing (fail fast)
+#   2 — an sbt run failed
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+MAIN_CLASS="io.gruggiero.graphstore.examples.CrossRunGraphMemoryExample"
+
+# --- fail fast on missing environment variables ---
+
+required_vars=(
+  GRAPHSTORE_NEO4J_URI
+  GRAPHSTORE_NEO4J_USERNAME
+  GRAPHSTORE_NEO4J_PASSWORD
+  GRAPHSTORE_EMBEDDER_MODEL
+  GRAPHSTORE_EMBEDDER_DIMENSION
+  GRAPHSTORE_EMBEDDER_API_KEY
+  OPENAI_API_KEY
+)
+
+missing=()
+for var in "${required_vars[@]}"; do
+  if [[ -z "${!var:-}" ]]; then
+    missing+=("$var")
+  fi
+done
+
+if [[ ${#missing[@]} -gt 0 ]]; then
+  echo "ERROR: missing required environment variables:" >&2
+  for var in "${missing[@]}"; do
+    echo "  - $var" >&2
+  done
+  echo "" >&2
+  echo "Set them and retry. See README.md (Quickstart) for details." >&2
+  exit 1
+fi
+
+# --- helper: run a mode in a separate sbt JVM ---
+
+run_mode() {
+  local mode="$1"
+  shift
+  echo ""
+  echo "============================================================"
+  echo "  $mode $*"
+  echo "============================================================"
+  cd "$REPO_ROOT"
+  sbt --client "examples/runMain $MAIN_CLASS $mode $*" || {
+    echo "ERROR: sbt runMain failed for mode: $mode $*" >&2
+    exit 2
+  }
+}
+
+# --- orchestrate: reset → teach → contradict → recall-work → recall-at $T1 ---
+
+run_mode "reset"
+
+# teach: capture T1 from stdout (the line starting with "[teach] T1=")
+TEACH_OUTPUT=$(run_mode "teach" 2>&1)
+echo "$TEACH_OUTPUT"
+T1=$(echo "$TEACH_OUTPUT" | grep -oP '\[teach\] T1=\K[0-9T:.-]+Z' || true)
+
+if [[ -z "$T1" ]]; then
+  echo "ERROR: failed to capture T1 from teach output" >&2
+  exit 2
+fi
+
+echo ""
+echo "Captured T1=$T1"
+
+run_mode "contradict"
+run_mode "recall-work"
+run_mode "recall-at" "$T1"
+
+echo ""
+echo "============================================================"
+echo "  Demo complete."
+echo "  Check the output above for G1–G4 observables:"
+echo "    G1: [recall-work] hits contain Beta, not Acme"
+echo "    G2: [contradict] edgesInvalidated >= 1"
+echo "    G3: [recall-at] contains Acme at T1=$T1"
+echo "    G4: [recall-work] context block non-empty and contains Beta"
+echo "============================================================"

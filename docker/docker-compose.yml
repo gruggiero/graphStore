@@ -1,0 +1,37 @@
+# Neo4j 5.x dev/CI quickstart for GraphStore.
+#
+# Brings up a single-instance Neo4j with the ports and auth that match the
+# GRAPHSTORE_NEO4J_* environment variable defaults used by the HTTP service
+# and the end-to-end memory example.
+#
+# Usage:
+#   docker compose -f docker/docker-compose.yml up -d
+#   export GRAPHSTORE_NEO4J_URI=bolt://localhost:7687
+#   export GRAPHSTORE_NEO4J_USERNAME=neo4j
+#   export GRAPHSTORE_NEO4J_PASSWORD=testpassword
+#   sbt "examples/runMain io.gruggiero.graphstore.examples.CrossRunGraphMemoryExample reset"
+#
+# This is a dev/CI quickstart, NOT a production image. The password is
+# hardcoded for local development only.
+
+services:
+  neo4j:
+    image: neo4j:5.20.0
+    container_name: graphstore-neo4j
+    ports:
+      - "7687:7687"  # Bolt
+      - "7474:7474"  # HTTP browser
+    environment:
+      - NEO4J_AUTH=neo4j/testpassword
+      - NEO4J_PLUGINS=["apoc"]
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p testpassword 'RETURN 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    volumes:
+      - neo4j-data:/data
+
+volumes:
+  neo4j-data:

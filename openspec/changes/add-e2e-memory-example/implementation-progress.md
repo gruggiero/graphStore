@@ -67,3 +67,45 @@ its own stub (in `examples` Test scope) that produces `works_at → Acme Corp` /
 **HybridSearch validAt**: `HybridSearch.hybridSearch` honors `validAt` via
 `store.listNodes(validAt)` and `store.edgesAt(id, effectiveTime)`. Scoped recall
 is real — the smoke test's G3 assertion is load-bearing.
+
+**v0.1 limitation (node versioning)**: `GraphStore.listNodes(validAt)` does NOT
+filter by `validAt` in v0.1 — all nodes are returned regardless of the temporal
+scope. Bi-temporal filtering only applies to edges via `edgesAt(id,
+effectiveTime)`. The smoke test and property tests verify the bi-temporal law
+at the edge level through `HybridSearch`'s `SearchResult.edges` (which ARE
+filtered by `effectiveTime`), not at the node level. Node-level assertions
+check that the user node is present (non-empty hits) but do NOT assert which
+employer the node is associated with — that is verified via the `works_at`
+edges' target node names.
+
+### Step 2 — test oracle
+
+- `CrossRunGraphMemorySmokeSpec` — munit suite, 1 test: G1–G4 five-phase flow
+  (teach → contradict → recall-work → recall-at) against Testcontainers Neo4j
+  with stubbed extraction/embedding. Edge-level bi-temporal checks via
+  `HybridSearch.hybridSearch` results + `NodeId → name` map from `listNodes`.
+- `CrossRunGraphMemoryProps` — Hedgehog suite, 2 properties (5 iterations each,
+  shared driver across iterations):
+  - Property 1: scoped recall at t1 returns Acme (not Beta) edges
+  - Property 2: current recall returns only the last-taught fact
+- `WorksAtStubStructuredLLM` — shared stub producing `works_at → Acme Corp` /
+  `works_at → Beta Inc` based on the input text content.
+- `ContextRenderer` — renders recall hits into a labeled context block (G4).
+
+All 3 tests pass (1 smoke + 2 property) in ~30s against Testcontainers Neo4j.
+
+### Step 3 — implementation
+
+- `examples/src/main/scala/.../CrossRunGraphMemoryExample.scala` — main class
+  (`IOApp`) with mode dispatch: teach/contradict/recall-work/recall-at/reset.
+  Uses `GraphStoreRuntime.resource` (shared composition root, R2). Builds
+  `Extractor` from a real LLM via Ciris `env` + `StructuredLLM.fromClient`.
+  Prints observables: EpisodeOutcome, hits, context block, agent answer.
+- `scripts/run-memory-demo.sh` — orchestrates reset → teach → contradict →
+  recall-work → recall-at $T1 as separate `sbt examples/runMain` JVMs.
+  Captures T1 from teach's stdout. Fails fast on missing env vars.
+- `README.md` — new "Quickstart (docker compose + memory demo)" subsection +
+  pointer from embedded-usage snippet to the runnable example.
+- `.scalafix.conf` — added `io.gruggiero.graphstore.examples` to
+  `DisableSyntax.excludePackages` (demo app edge: LLM client config via Ciris
+  `env`, not `System.getenv`).

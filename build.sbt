@@ -48,10 +48,11 @@ lazy val testDeps: Seq[ModuleID] = Seq(Munit.core, Munit.cats, Hedgehog.munit)
 // ---------------------------------------------------------------------------
 val adk4sBase = file("/home/gruggiero/git/rs/adk4s")
 
-val adk4sCore          = ProjectRef(adk4sBase, "adk4s-core")
-val adk4sStructuredLlm = ProjectRef(adk4sBase, "structured-llm")
-val adk4sMemoryApi     = ProjectRef(adk4sBase, "adk4s-memory-api")
-val adk4sMemoryTestkit = ProjectRef(adk4sBase, "adk4s-memory-testkit")
+val adk4sCore           = ProjectRef(adk4sBase, "adk4s-core")
+val adk4sStructuredLlm  = ProjectRef(adk4sBase, "structured-llm")
+val adk4sMemoryApi      = ProjectRef(adk4sBase, "adk4s-memory-api")
+val adk4sMemoryTestkit  = ProjectRef(adk4sBase, "adk4s-memory-testkit")
+val adk4sOrchestration  = ProjectRef(adk4sBase, "adk4s-orchestration")
 
 lazy val root = (project in file("."))
   .settings(name := "graphstore")
@@ -125,3 +126,23 @@ lazy val telemetry = project.in(file("modules/telemetry")).dependsOn(domain)
 lazy val core = project.in(file("modules/core")).dependsOn(domain)
   .settings(name := "graphstore-core",
     libraryDependencies ++= Seq(Cats.effect, Fs2.core) ++ testDeps)
+
+// --- examples module (NOT aggregated by root — demo code, built explicitly) ---
+// The `examples` module demonstrates the full GraphStore stack end-to-end:
+// extraction → bi-temporal edges → contradiction-driven invalidation → hybrid
+// recall → ADK4S agent wiring. It depends on `episode % "test->test"` to reach
+// the stubbed extractor/embedder from the episode test scope. Excluded from
+// Stryker's `mutate` list (demo code). NOT aggregated by `root` so `sbt
+// compile` skips it; CI targets it explicitly via `sbt examples/compile`.
+lazy val examples = project.in(file("examples"))
+  .dependsOn(
+    episode,
+    search,
+    neo4j,
+    embedder,
+    config,
+    adk4sOrchestration,
+    episode % "test->test"
+  )
+  .settings(name := "graphstore-examples",
+    libraryDependencies ++= Seq(Cats.effect) ++ testDeps)

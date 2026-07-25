@@ -146,6 +146,49 @@ sbt "scalafix --check"
 sbt scalafmtCheckAll
 ```
 
+### Quickstart (docker compose + memory demo)
+
+The fastest way to see GraphStore's bi-temporal memory in action is the
+end-to-end example at `examples/` (module `graphstore-examples`), orchestrated
+by `scripts/run-memory-demo.sh`. It runs five separate JVMs — `reset → teach →
+contradict → recall-work → recall-at $T1` — to demonstrate that a fact taught
+in one process, contradicted in a second, is recalled as the newer fact in a
+third while the superseded fact remains retrievable at an earlier point in
+time.
+
+```bash
+# 1. Start Neo4j
+docker compose -f docker/docker-compose.yml up -d
+
+# 2. Set required environment variables
+export GRAPHSTORE_NEO4J_URI=bolt://localhost:7687
+export GRAPHSTORE_NEO4J_USERNAME=neo4j
+export GRAPHSTORE_NEO4J_PASSWORD=testpassword
+export GRAPHSTORE_EMBEDDER_MODEL=text-embedding-3-small
+export GRAPHSTORE_EMBEDDER_DIMENSION=1536
+export GRAPHSTORE_EMBEDDER_API_KEY=sk-...
+export OPENAI_API_KEY=sk-...
+
+# 3. Run the demo
+./scripts/run-memory-demo.sh
+```
+
+The script fails fast if any required environment variable is missing. Each
+mode prints observables that make the bi-temporal mechanism legible:
+
+- **G1**: `recall-work`'s hits contain `Beta`, not `Acme`
+- **G2**: `contradict`'s `edgesInvalidated >= 1`
+- **G3**: `recall-at $T1`'s hits contain `Acme` (the superseded fact, still
+  visible at the earlier instant)
+- **G4**: the injected context block is non-empty and contains `Beta`
+
+The example obtains its `AgentMemory` from the same `GraphStoreRuntime.resource`
+composition root the HTTP service uses, so wiring drift is structurally
+impossible. See `examples/src/main/scala/.../CrossRunGraphMemoryExample.scala`
+for the mode dispatch and `examples/src/test/...` for the CI-safe smoke +
+property tests (which use stubbed extraction/embedding — no OpenAI, no
+secrets).
+
 ### Configuration
 
 GraphStore loads configuration from environment variables via Ciris:
@@ -218,7 +261,9 @@ curl "http://localhost:8080/v1/state/node-Person|Alice?at=2026-07-17T09:00:00Z"
 GraphStore implements `AgentMemory[F]` from ADK4S. Wire it into an agent via
 `MemoryAwareRunner`, which wraps an `AgentRunner` with pre-turn recall
 (injects relevant memories into the prompt) and post-turn remember (persists
-the conversation as an episode):
+the conversation as an episode). For a runnable end-to-end example, see the
+[Quickstart (docker compose + memory demo)](#quickstart-docker-compose--memory-demo)
+above and `examples/src/main/scala/.../CrossRunGraphMemoryExample.scala`.
 
 ```scala
 import io.gruggiero.graphstore.memory.GraphStoreMemory
