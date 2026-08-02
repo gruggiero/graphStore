@@ -1,4 +1,42 @@
 # Changelog:
+#  10 — Ring 6 by ALGORITHMIC purity (the verified-mirror pattern). Ring 6 was
+#       being skipped by reflex with two rationales that are statements about
+#       the shipped code's TYPES, not about the algorithm: "our code uses
+#       Iron/cats/opaque/Mirror/inline/IO, not a PureScala fit" and "Stainless
+#       pins an older Scala version". Neither is grounds to skip. The pattern
+#       (proven in accordant4s, two instances) is: a LEAF mirror module pinned
+#       to the Stainless frontend version depending on nothing project-local;
+#       a PureScala model that reduces the algorithm to its OBSERVABLE EFFECT;
+#       a mandatory BRIDGE PROPERTY TEST running shipped code and model on the
+#       same generated inputs; and a scope note naming every law delegated
+#       back to Ring 3. See templates/verified-mirror.md. New: design triage
+#       table, capability-profile detection, apply Step 10 procedure, W6.
+#   9 — closing the obligation gaps the v8 audit left open:
+#       F8 — a TYPED source ("Property: X", "Scenario: Y") must name a heading
+#            that EXISTS in the spec; a typo previously resolved to nothing.
+#       F9 — every code-shaped Artifact token must resolve to a tracked file.
+#            OPT-IN (--artifacts) because a spec is written BEFORE its tests
+#            exist: the artifact column is a commitment at planning time and a
+#            fact only after implementation, so it is checked at apply Step 12.
+#       W5 — a requirement claiming a state is IMPOSSIBLE but enforced only by
+#            tests is flagged: the ladder's top tiers exist for that claim
+#            shape. Silenced by "tier-justified: <why not>" in Enforcement.
+#       W4 — now fires on ANY ordinal reference, not only when a spec uses
+#            ordinals exclusively; a mixed table is no safer.
+#       Found on adoption: an obligation naming a test suite that was never
+#       written (discharged by a manual run behind an aspirational name).
+#   8 — traceable proof obligations: the Proof-Obligations `Source` column now
+#       has a MANDATED format (every cell must NAME what the obligation comes
+#       from — "Requirement: <exact title>" preferred, "Requirement N" allowed,
+#       or a typed non-requirement source such as "Property: <name>"), and
+#       spec-lint.sh enforces it mechanically: F6 (Source names a resolvable
+#       reference), F7 (every requirement is named by >= 1 obligation —
+#       reachability, not row-counting), W4 (ordinal-only references are
+#       positional and break on reorder). Motivation: an audit of real specs
+#       found three incompatible Source conventions across projects, one of
+#       which named no requirement at all — so check 12 could pass on a table
+#       whose requirement->obligation binding was unverifiable.
+#       BREAKING for existing specs that used untyped Source prose.
 #   7 — code intelligence (option B): semantic search recipes driving a
 #       headless Metals MCP endpoint from schema scripts — metals-call.sh
 #       (bridge + resolve), impact-scan.sh (Step 0 public-type-change impact
@@ -41,7 +79,7 @@
 #   2.1 — first concept-registry support.
 #   2 — ring pipeline + typed contract + test oracle.
 name: verified-scala3
-version: 7
+version: 10
 description: >
   Depth-first verified Scala 3 workflow for functional, type-safe codebases.
   Correctness-first: every spec flows through
@@ -110,7 +148,14 @@ artifacts:
          Smithy), or message payloads.
          Ring 5 (mutation) applies to changed production logic where the mutation
          tool is available (see openspec/capability-profile.md).
-         Ring 6 (formal) applies to pure computation modules.
+         Ring 6 (formal) applies whenever the change contains an ALGORITHM
+         with a pure kernel expressible in PureScala AT SOME ABSTRACTION —
+         not only when the shipped code is itself verifiable. Unverifiable
+         production types (Iron, cats, opaque types, Mirror/inline, ujson,
+         IO/fs2) and a Scala-version mismatch with the Stainless frontend are
+         NOT grounds to skip: they are precisely why the VERIFIED-MIRROR
+         pattern exists (templates/verified-mirror.md). Skip only when there
+         is no decision/fold/law at the centre of the change — and say so.
          Ring 7 (model checking) optionally applies to distributed/event-driven
          invariants (event ordering, idempotency, replay, response guarantees).
          Ring 8 (adversarial spec-compliance review) is MANDATORY for every
@@ -196,7 +241,18 @@ artifacts:
          - Mutation: sbt-stryker4s plugin present? `stryker4s.conf` present?
            If the conf has a fixed `mutate` list, record it — Ring 5 must
            dynamically retarget it per spec (see apply phase).
-         - Formal: Stainless available on PATH or via plugin?
+         - Formal: Stainless available on PATH or via plugin? Record THREE
+           things, because Ring 6 applicability depends on them:
+             (a) the Scala version the Stainless frontend supports (the mirror
+                 module is pinned to it; the rest of the build need not be);
+             (b) whether a MIRROR MODULE exists (leaf, StainlessPlugin,
+                 `stainlessEnabled := false` by default) and the command alias
+                 that turns verification on (e.g. `ring6`);
+             (c) whether the production module takes the mirror as a
+                 TEST-scope dependency — the precondition for a bridge test.
+           A version mismatch between the build and the Stainless frontend is
+           NOT "Ring 6 unavailable": it is the reason the mirror is a
+           separately-pinned leaf module.
          - Test kits: ActorTestKit / BehaviorTestKit / PersistenceTestKit on the
            test classpath?
          - Deterministic concurrency testing: is the effect system's test kit
@@ -408,6 +464,40 @@ artifacts:
          review). A manually-reviewed obligation is allowed but must say so
          explicitly. No spec may enter implementation with an obligation that has
          no declared enforcement mechanism.
+         SOURCE FORMAT (mandated, machine-checked by spec-lint F6/F7) — the
+         `Source` cell must NAME what the obligation comes from, so the
+         requirement->obligation binding is verifiable rather than merely
+         plausible. Allowed references, combinable with " + ":
+           Requirement: <exact requirement title>   PREFERRED — survives
+                                                    requirement reordering
+           Requirement N   (or RN)                  allowed; POSITIONAL —
+                                                    reordering silently
+                                                    re-points it (spec-lint W4)
+           Property: <name> | Property N            non-requirement sources,
+           Scenario: <heading> | Invariant: <name>   equally valid; the kind
+           Compile-Negative: <what> | Temporal: <n>  must be TYPED (kind
+           Criterion: <name> | MUST-CONFIRM: <what>  followed by ":" or an
+                                                     ordinal)
+         A bare "Requirement" with no identifier names NOTHING and FAILS F6.
+         EXISTENCE (F8): a typed reference must name a heading that actually
+         exists in this spec — "Property: recall-orderng" is a dangling
+         reference, not a source.
+         ARTIFACT (F9): the Artifact cell names where the mechanism lives. A
+         code-shaped name (a test suite, a file path) is a COMMITMENT while
+         the spec is being written and a VERIFIED FACT after implementation —
+         apply Step 12 runs spec-lint.sh --artifacts, and a suite that was
+         never written fails there. If an obligation is really discharged by
+         a manual run, say so in Enforcement and name something that exists.
+         STRENGTH (W5): a requirement whose normative statement claims a state
+         is impossible ("cannot be constructed", "unrepresentable") should be
+         enforced at ladder tier 1–2 (type / smart constructor / compile-
+         negative). If a type genuinely cannot express it, write
+         "tier-justified: <why not>" in the Enforcement cell.
+         COVERAGE: every `### Requirement:` must be named by at least one
+         obligation (F7) — the table's completeness is checked as reachability,
+         not as a row count. An obligation may legitimately source from a
+         property or invariant instead of a requirement, but no requirement may
+         be left unnamed by all of them.
       9. Any claim that an invalid state is "unreachable" must cite a type-level
          proof (and a compile-negative test obligation) or an explicit runtime
          check. If a spec extends an enum/GADT, it must state how all existing
@@ -477,8 +567,20 @@ artifacts:
          — it mechanically enforces the greppable subset of the checks below
          (SHALL/MUST placement, scenario presence for only/never/must-not
          requirements, generator-strategy lines, Proof-Obligations presence,
-         temporal trigger/response lines) and reports vague-word candidates.
-         Its FAILs are lint FAILs; paste its summary into the report.
+         temporal trigger/response lines, the mandated obligation Source
+         format, and requirement->obligation REACHABILITY) and reports
+         vague-word candidates. Its FAILs are lint FAILs; paste its summary
+         into the report.
+         F6 = an obligation Source that names nothing resolvable.
+         F8 = a typed source naming a Property/Scenario heading that does not
+              exist in the spec (a dangling reference).
+         F7 = a requirement no obligation names (unenforced) — this is
+              check 12 as reachability; it is STRICTER than counting rows and
+              supersedes the old row-count heuristic (W2).
+         W4 = ordinal requirement references (positional; prefer titles).
+         W5 = an impossibility claim enforced only by tests (see specs rule 8).
+         F9 is NOT run here — it is a post-implementation check; see apply
+         Step 12.
       The judgment checks (observability, testability, type-feasibility,
       altitude) remain below — the script does not replace them.
 
@@ -513,7 +615,11 @@ artifacts:
           subsection (specs rule 11) is absent or incomplete.
       12. The Proof Obligations table covers every requirement, scenario,
           invariant, and introduced type constraint, each with a declared
-          enforcement mechanism.
+          enforcement mechanism. MECHANICAL: spec-lint.sh F7 verifies that
+          every requirement is NAMED by at least one obligation (reachability)
+          and F6 that every Source cell names a resolvable reference in the
+          mandated format (specs rule 8). A table that merely has enough rows
+          does not pass — the binding must be verifiable.
       13. Every consumer-facing surface (tool/operation/IDL) has a scenario
           asserting what the consumer observes (parameter schema, not just
           presence/name). (specs rule 12.)
@@ -569,6 +675,16 @@ artifacts:
       2. EFFECT BOUNDARIES: Which code is pure (candidates for Ring 6 formal
          verification) and which is effectful. Actor/state-transition logic should
          delegate to pure functions wherever possible.
+         RING 6 TRIAGE TABLE — when the change contains any algorithm, include
+         a "Pure Code (Ring 6 candidates)" table listing every candidate with
+         a verdict and justification:
+           | Module / Function | Purpose | Ring 6? |
+         Decide by ALGORITHMIC purity: is there a decision, fold or law at the
+         centre, and can its inputs be reduced to observable effect (a Boolean,
+         an identity, a BigInt index) discarding types Stainless cannot model?
+         Two yes answers ⇒ write a mirror (templates/verified-mirror.md). A
+         "No" row must say why (e.g. "effectful fs2 pipe; TP1–TP5 enforced by
+         Ring 3 properties"). Silence is not a verdict.
 
       3. TYPE STRATEGY — INVALID-STATE PREVENTION: For every invariant, place it on
          this hierarchy and justify the placement:
@@ -1151,13 +1267,44 @@ apply:
     ═══════════════════════════════════════════════════════════════════════════
     STEP 10 — RING 6: FORMAL VERIFICATION / RING 7: MODEL CHECKING (if applicable)
     ═══════════════════════════════════════════════════════════════════════════
-    Ring 6 — only for specs whose "Formal Contracts" section is non-empty AND
-    whose implementation is pure (PureScala subset). Good candidates: truth
-    tables, interval/count semantics, desugaring on small ASTs, totality of
-    pure validators, pure state transitions, money arithmetic, monotonicity/
-    conservation laws.
-    Run: `stainless <relevant pure files>` and fix the implementation to
-    satisfy contracts (not the other way around).
+    Ring 6 — applies when the spec's "Formal Contracts" section is non-empty,
+    which the design's Ring 6 triage table decides by ALGORITHMIC purity.
+    Good candidates: truth tables, interval/count semantics, desugaring on
+    small ASTs, totality of pure validators, pure state transitions, money
+    arithmetic, monotonicity/conservation laws, enumeration order, dedup and
+    path-set preservation.
+
+    TWO ROUTES:
+    (a) DIRECT — the shipped code is already PureScala: annotate it with
+        require/ensuring, run `stainless <files>`, and fix the IMPLEMENTATION
+        to satisfy the contract (never weaken the contract to fit the code).
+    (b) VERIFIED MIRROR — the usual case, and the one that makes Ring 6
+        applicable to ordinary codebases. Use it whenever the shipped code
+        carries types Stainless cannot model (Iron, cats, opaque types,
+        Mirror/inline, ujson, IO/fs2) or the build's Scala version differs
+        from the Stainless frontend. Full pattern:
+        templates/verified-mirror.md. Four mandatory parts:
+        1. MIRROR MODULE — a leaf module pinned to the Stainless frontend's
+           Scala version, depending on NOTHING project-local (TASTy is only
+           backward compatible), `stainlessEnabled := false` by default with
+           a command alias to turn it on, not aggregated by root.
+        2. MODEL — an ABSTRACTION, not a copy: reduce the algorithm's inputs
+           to their observable effect (a Boolean outcome, a BigInt identity)
+           so the control flow survives and the unverifiable types do not.
+           Prefer quantifier-free VCs; add termination measures.
+        3. BRIDGE PROPERTY TEST — MANDATORY. The production module takes the
+           mirror as a TEST-scope dependency; a property test runs the
+           shipped code and the model on the SAME generated inputs and
+           asserts they agree on exactly the invariants the model proves.
+           WITHOUT THIS THE RING PROVES NOTHING ABOUT THE SHIPPED SYSTEM —
+           it proves a property of a program you do not run. The bridge test
+           is the artifact of a proof obligation, cited like any other.
+        4. SCOPE NOTE — the model's own doc comment records which laws
+           Stainless proves AND which are delegated, each naming the Ring 3
+           property that covers it. A law that diverges in the solver
+           (typically a forall/exists VC) is delegated, never dropped.
+    Run verification with the project's alias (e.g. `sbt ring6`), which flips
+    `stainlessEnabled` on for that module only.
 
     Ring 7 (optional) — for distributed/event-driven invariants that unit
     tests cannot establish (event ordering, at-least-once, idempotency, replay
@@ -1199,6 +1346,16 @@ apply:
     1. update the spec and get human approval; or
     2. remove the extra concept.
     This prevents scope creep.
+
+    ARTIFACT CHECK — run
+      openspec/schemas/verified-scala3/scanner/spec-lint.sh --artifacts <change-dir>
+    Now that implementation exists, every code-shaped Artifact token in the
+    Proof-Obligations table must resolve to a tracked file (F9). This closes
+    the last link of the obligation chain: requirement -> obligation ->
+    ARTIFACT -> a file that exists. A suite named in the table but never
+    written means the obligation was really discharged some other way — fix
+    the row to say so and name something real, rather than leaving a
+    plausible fiction in the ledger.
 
     BUILD-DEPENDENCY DELTA — the concept delta pins the TYPE surface; this
     pins the DEPENDENCY surface. Run

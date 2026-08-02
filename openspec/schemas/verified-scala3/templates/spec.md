@@ -196,9 +196,23 @@ forAll { (param: Type) =>
 
 ## Formal Contracts (Ring 6)
 
-<!-- Stainless require/ensuring contracts for pure functions.
+<!-- Stainless require/ensuring contracts for the algorithm under proof.
      Only include if the proposal's verification strategy checks Ring 6.
-     These annotate the implementation during the apply phase.
+
+     TWO ROUTES (apply Step 10):
+     (a) DIRECT — the shipped code is PureScala: these contracts annotate it.
+     (b) VERIFIED MIRROR — the usual case when the shipped code uses types
+         Stainless cannot model, or the build's Scala version differs from
+         the Stainless frontend. State the contracts over the MODEL's
+         abstraction (inputs reduced to observable effect), name the mirror,
+         and commit to a BRIDGE PROPERTY TEST that runs shipped code and
+         model on the same generated inputs. The bridge test is an artifact
+         in the Proof Obligations table — without it the ring proves a
+         property of a program you do not ship.
+         Pattern: templates/verified-mirror.md.
+
+     Also state which laws are DELEGATED back to Ring 3 (e.g. a forall/exists
+     VC that diverges in the solver) and name the property that covers each.
 
      Delete this section if Ring 6 does not apply. -->
 
@@ -250,6 +264,33 @@ always {
      constraint above to its enforcement mechanism. No spec enters
      implementation while any obligation lacks a declared mechanism.
 
+     SOURCE FORMAT (mandated — spec-lint F6/F7 check it mechanically).
+     The Source cell must NAME what the obligation comes from:
+       Requirement: <exact requirement title>   PREFERRED (survives reorder)
+       Requirement N  /  RN                     allowed; POSITIONAL — a later
+                                                reorder silently re-points it
+       Property: <name> | Property N            non-requirement sources are
+       Scenario: <heading> | Invariant: <name>   equally valid; the kind must
+       Compile-Negative: <what> | Temporal: <n>  be TYPED (kind + ":" or an
+       Criterion: <name> | MUST-CONFIRM: <what>  ordinal)
+     Combine with " + ". A bare "Requirement" with no identifier names
+     nothing and FAILS. EVERY requirement must be named by at least one
+     obligation — completeness is checked as reachability, not row count.
+
+     A typed reference must name a heading that EXISTS here (F8): a
+     mistyped "Property: recall-orderng" binds to nothing.
+
+     ARTIFACT: name where the mechanism lives. A code-shaped name (test
+     suite, file path) is a commitment now and a checked fact after
+     implementation — apply Step 12 runs spec-lint --artifacts (F9), and a
+     suite that was never written fails. If the real discharge is a manual
+     run, say so in Enforcement and name something that exists.
+
+     STRENGTH: if the normative statement claims a state is IMPOSSIBLE
+     ("cannot be constructed", "unrepresentable"), enforce it at ladder
+     tier 1-2 (type / smart constructor / compile-negative). If no type can
+     express it, write "tier-justified: <why not>" in Enforcement (W5).
+
      Mechanisms (strongest first):
      - type system (unrepresentable — cite the type + compile-negative test)
      - smart constructor (cite constructor + rejection property)
@@ -263,10 +304,10 @@ always {
 
 | Obligation | Source | Enforcement | Artifact |
 |------------|--------|-------------|----------|
-| <!-- e.g. CmpOp.IN never maps to OrderOp --> | <!-- requirement/scenario name --> | <!-- type split + compile-negative test --> | <!-- EvalSpec, TypeContract --> |
-| <!-- e.g. Missing attribute gives Tri.U --> | <!-- scenario --> | <!-- ScalaCheck property --> | <!-- EvalSpec --> |
-| <!-- e.g. Replay equals live transition --> | <!-- invariant --> | <!-- model/property test --> | <!-- ReplaySpec --> |
-| <!-- e.g. Invalid ID unrepresentable --> | <!-- type strategy --> | <!-- opaque type + constructor property --> | <!-- domain spec --> |
+| <!-- e.g. CmpOp.IN never maps to OrderOp --> | <!-- Requirement: Operator mapping is total --> | <!-- type split + compile-negative test --> | <!-- EvalSpec, TypeContract --> |
+| <!-- e.g. Missing attribute gives Tri.U --> | <!-- Requirement: Missing values propagate + Scenario: absent attribute --> | <!-- property test --> | <!-- EvalSpec --> |
+| <!-- e.g. Replay equals live transition --> | <!-- Property: replay-equals-live --> | <!-- model/property test --> | <!-- ReplaySpec --> |
+| <!-- e.g. Invalid ID unrepresentable --> | <!-- Invariant: AccountId is well-formed --> | <!-- opaque type + constructor property --> | <!-- domain spec --> |
 
 ## Implementation Anchors
 
