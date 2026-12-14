@@ -41,12 +41,21 @@ lazy val testDeps: Seq[ModuleID] = Seq(Munit.core, Munit.cats, Hedgehog.munit)
 // ---------------------------------------------------------------------------
 // ADK4S source dependency via ProjectRef.
 //
-// The ADK4S checkout must exist at the path below. Adjust `adk4sBase` if your
-// layout differs. sbt will load ADK4S's own `project/` (plugins) as part of
-// resolving these refs, so the sbt version above is pinned to match ADK4S.
-// See docs/graphstore-project.md §3.2.
+// The ADK4S checkout is `../adk4s`, next to this repository, unless ADK4S_DIR
+// (or -Dadk4s.dir=...) points somewhere else. sbt will load ADK4S's own
+// `project/` (plugins) as part of resolving these refs, so the sbt version
+// above is pinned to match ADK4S. See docs/graphstore-project.md §3.2.
 // ---------------------------------------------------------------------------
-val adk4sBase = file("/home/gruggiero/git/rs/adk4s")
+val adk4sBase = {
+  val dir = sys.props
+    .get("adk4s.dir")
+    .orElse(sys.env.get("ADK4S_DIR"))
+    .map(file(_))
+    .getOrElse(file("../adk4s"))
+  if (!dir.isDirectory)
+    sys.error(s"No ADK4S checkout at $dir: clone https://github.com/gruggiero/Adk4s.git there, or set ADK4S_DIR")
+  dir
+}
 
 val adk4sCore           = ProjectRef(adk4sBase, "adk4s-core")
 val adk4sStructuredLlm  = ProjectRef(adk4sBase, "structured-llm")

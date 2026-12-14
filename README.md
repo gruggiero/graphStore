@@ -100,8 +100,12 @@ domain ─┬─ neo4j ─┐
 
 GraphStore consumes ADK4S via sbt `ProjectRef` against a local source checkout.
 This gives live co-development — edits in ADK4S are visible immediately, no
-`publishLocal` needed. The ADK4S checkout must exist at the path configured as
-`adk4sBase` in `build.sbt` (defaults to `/home/gruggiero/git/rs/adk4s`).
+`publishLocal` needed. The build looks for the checkout next to this repository
+(`../adk4s`); set `ADK4S_DIR` (or pass `-Dadk4s.dir=...`) to use another path:
+
+```bash
+git clone https://github.com/gruggiero/Adk4s.git ../adk4s
+```
 
 Four ADK4S projects are referenced:
 
@@ -124,7 +128,7 @@ Four ADK4S projects are referenced:
 - **JDK 26** (or compatible — the project uses Java 26)
 - **sbt 1.12.12**
 - **Docker** (for Testcontainers-based Neo4j tests)
-- **ADK4S source checkout** at the path configured in `build.sbt`
+- **ADK4S source checkout** in `../adk4s` or `ADK4S_DIR` (see [ADK4S source dependency](#adk4s-source-dependency))
 
 ### Build
 
