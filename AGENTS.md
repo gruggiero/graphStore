@@ -25,10 +25,10 @@ Typelevel stack, wired into ADK4S as durable agent memory. See
 
 ## ADK4S source dependency (sbt ProjectRef)
 
-GraphStore consumes ADK4S via `ProjectRef` against the local source checkout at
-`/home/gruggiero/git/rs/adk4s` (configured as `adk4sBase` in `build.sbt`). This
-gives live co-development: edits in ADK4S are visible immediately, no
-`publishLocal` needed.
+GraphStore consumes ADK4S via `ProjectRef` against a local source checkout:
+`../adk4s` by default, or the path in `ADK4S_DIR` / `-Dadk4s.dir` (see
+`adk4sBase` in `build.sbt`). This gives live co-development: edits in ADK4S
+are visible immediately, no `publishLocal` needed.
 
 Requirements / constraints:
 - **sbt version must match ADK4S** (1.12.12) — `ProjectRef` loads ADK4S's
